@@ -12,6 +12,9 @@ This is an alpha version! The changes listed here are not final.
 ### Added
 - Bar chart: Sum comparison series into one bar beside each stack in the stacked layout, keyed `COMPARISON_TOTAL_KEY` and colored by the new `--a8c-charts-color-comparison` role.
 
+### Fixed
+- Tooltips: Stop a tooltip at the edge of a scrolling card from adding scrollbars that resize the chart, as it appears, changes, or sits flush with the edge.
+
 ## [4.16.2] - 2026-11-23
 ### Changed
 - Remove five dependencies the package does not use. [#55224]

@@ -2702,7 +2702,7 @@ const atNearestDate = (tooltipData, registry) => {
 	};
 };
 const POINTER_HEIGHT = 6;
-const clamp = (position, min, max, size) => Math.min(Math.max(position, min), Math.max(min, max - size));
+const clamp = (position, min, max, size) => Math.min(Math.max(Math.round(position), Math.ceil(min)), Math.max(Math.ceil(min), Math.floor(max - size)));
 const isClipping = (element) => {
 	const { overflow, overflowX, overflowY } = getComputedStyle(element);
 	return [
@@ -2748,7 +2748,7 @@ const findClippingAncestor = (wrapper) => {
 */
 const getBoundedPosition = ({ left, top, offsetLeft, offsetTop, box, wrapper, bounds, placement = "auto" }) => {
 	if (placement === "below-axis") return {
-		x: Math.round(clamp(left - box.width / 2, bounds.left, bounds.right, box.width)),
+		x: clamp(left - box.width / 2, bounds.left, bounds.right, box.width),
 		y: top + POINTER_HEIGHT
 	};
 	const fit = {
@@ -2761,18 +2761,16 @@ const getBoundedPosition = ({ left, top, offsetLeft, offsetTop, box, wrapper, bo
 	const leftX = left - offsetLeft - box.width;
 	const rightOverflow = rightX + box.width - fit.right;
 	const leftOverflow = fit.left - leftX;
-	let x = rightOverflow > 0 && rightOverflow > leftOverflow ? leftX : rightX;
+	const x = rightOverflow > 0 && rightOverflow > leftOverflow ? leftX : rightX;
 	const downY = top + offsetTop;
 	const upY = top - offsetTop - box.height;
 	const downOverflow = downY + box.height - fit.bottom;
 	const upOverflow = fit.top - upY;
 	let y = top;
 	if (placement !== "beside") y = downOverflow > 0 && downOverflow > upOverflow ? upY : downY;
-	x = clamp(x, bounds.left, bounds.right, box.width);
-	y = clamp(y, bounds.top, bounds.bottom, box.height);
 	return {
-		x: Math.round(x),
-		y: Math.round(y)
+		x: clamp(x, bounds.left, bounds.right, box.width),
+		y: clamp(y, bounds.top, bounds.bottom, box.height)
 	};
 };
 /**
@@ -2801,6 +2799,15 @@ const BoundedTooltip = ({ left = 0, top = 0, offsetLeft = 10, offsetTop = 10, st
 	const nodeRef = (0, react.useRef)(null);
 	const clipRef = (0, react.useRef)(null);
 	const [position, setPosition] = (0, react.useState)(null);
+	const inputs = [
+		left,
+		top,
+		offsetLeft,
+		offsetTop,
+		children,
+		placement
+	];
+	const placed = position && position.inputs.every((input, index) => Object.is(input, inputs[index])) ? position : null;
 	(0, react.useLayoutEffect)(() => {
 		const node = nodeRef.current;
 		const wrapper = node && findLayoutParent(node);
@@ -2840,7 +2847,17 @@ const BoundedTooltip = ({ left = 0, top = 0, offsetLeft = 10, offsetTop = 10, st
 				bottom: clipRect.bottom - wrapperRect.top
 			}
 		});
-		setPosition((current) => current && current.x === next.x && current.y === next.y ? current : next);
+		setPosition({
+			...next,
+			inputs: [
+				left,
+				top,
+				offsetLeft,
+				offsetTop,
+				children,
+				placement
+			]
+		});
 	}, [
 		left,
 		top,
@@ -2849,8 +2866,8 @@ const BoundedTooltip = ({ left = 0, top = 0, offsetLeft = 10, offsetTop = 10, st
 		children,
 		placement
 	]);
-	const x = position?.x ?? left + offsetLeft;
-	const y = position?.y ?? top + (placement === "below-axis" ? POINTER_HEIGHT : offsetTop);
+	const x = placed?.x ?? 0;
+	const y = placed?.y ?? 0;
 	return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(TooltipBox, {
 		ref: nodeRef,
 		role: "presentation",
@@ -2861,6 +2878,7 @@ const BoundedTooltip = ({ left = 0, top = 0, offsetLeft = 10, offsetTop = 10, st
 			left: 0,
 			top: 0,
 			transform: `translate(${x}px, ${y}px)`,
+			...!placed && { visibility: "hidden" },
 			...!unstyled && style
 		},
 		...rest,
@@ -3211,7 +3229,9 @@ const useKeyboardNavigation = ({ selectedIndex, setSelectedIndex, isNavigating, 
 		else element?.focus();
 	}, [preventTooltipScroll]);
 	const tooltipRef = (0, react.useCallback)((element) => {
-		if (element && selectedIndex !== void 0) focusWithoutScrollIfNeeded(element);
+		if (element && selectedIndex !== void 0) queueMicrotask(() => {
+			if (element.isConnected) focusWithoutScrollIfNeeded(element);
+		});
 	}, [focusWithoutScrollIfNeeded, selectedIndex]);
 	const previousTotalPoints = (0, react.useRef)(totalPoints);
 	const previousVisibleSeriesKey = (0, react.useRef)(visibleSeriesKey);
@@ -11218,6 +11238,7 @@ const usePieKeyboardNavigation = ({ navigationArcs, withTooltips, tooltipOffsetX
 	(0, react.useLayoutEffect)(() => {
 		if (!tooltipLostFocus.current) return;
 		tooltipLostFocus.current = false;
+		if (keyboardTooltip.current?.isConnected) return;
 		const { activeElement, body } = chartRef.current?.ownerDocument ?? document;
 		if (activeElement === null || activeElement === body) chartRef.current?.focus();
 	});
