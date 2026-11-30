@@ -3066,13 +3066,13 @@ const XyChartTooltipContent = ({ tooltipContext, container, renderTooltip, rende
 * as ordinary descendants of the chart.
 *
 * Render it as a child of `XYChart`. The element wrapping that `XYChart` must
-* be `position: relative` with the SVG at its origin, and `isolation: isolate`:
-* the box is placed with the SVG-local coordinates visx reports, and the
-* isolation keeps the box's `zIndex` from competing with page chrome. The box
-* flips and clamps to stay inside the nearest ancestor that clips its overflow
-* (or the viewport), so it may extend past the chart wrapper but is never cut
-* off unless that ancestor is smaller than the box itself. Below-axis placement
-* pins it beneath the x-axis and applies horizontal bounds only.
+* be `position: relative` with the SVG at its origin, and a stacking context:
+* the box is placed with the SVG-local coordinates visx reports, and its
+* `zIndex` only orders it within that wrapper. The box flips and clamps to
+* stay inside the nearest ancestor that clips its overflow (or the viewport),
+* so it may extend past the chart wrapper but is never cut off unless that
+* ancestor is smaller than the box itself. Below-axis placement pins it
+* beneath the x-axis and applies horizontal bounds only.
 *
 * @param props - visx's `Tooltip` options. `scroll`, `debounce` and `resizeObserverPolyfill` are accepted and ignored.
 * @return An anchor in the SVG, plus the overlay and the tooltip box while the tooltip is open.
@@ -3456,7 +3456,10 @@ function useChartChildren(children, chartType) {
 	}, [children, chartType]);
 }
 // src/charts/private/chart-layout/chart-layout.module.scss
-var chart_layout_module_default = { "chart-layout__content": "a8ccharts-fpNVAq-chart-layout__content" };
+var chart_layout_module_default = {
+	"chart-layout": "a8ccharts-fpNVAq-chart-layout",
+	"chart-layout__content": "a8ccharts-fpNVAq-chart-layout__content"
+};
 // src/charts/private/chart-layout/chart-layout.tsx
 const ChartLayout = ({ legendPosition, legendElement, legendChildren, children, trailingContent, onContentHeightChange, gap, className, rootRef, style, "data-testid": dataTestId, "data-chart-id": dataChartId }) => {
 	const [contentRef, contentWidth, contentHeight] = useElementSize();
@@ -3486,7 +3489,7 @@ const ChartLayout = ({ legendPosition, legendElement, legendChildren, children, 
 		ref: rootRef,
 		direction: "column",
 		gap,
-		className,
+		className: clsx(chart_layout_module_default["chart-layout"], className),
 		style: {
 			...style,
 			...visibilityStyle
@@ -11333,7 +11336,6 @@ function RadialWipeAnimation({ id, radius, innerRadius = 0, durationMs = 1e3, wi
 }
 // src/charts/pie-chart/pie-chart.module.scss
 var pie_chart_module_default = {
-	"pie-chart": "a8ccharts-gnszbG-pie-chart",
 	"pie-chart__label-plate": "a8ccharts-gnszbG-pie-chart__label-plate",
 	"pie-chart__label-text": "a8ccharts-gnszbG-pie-chart__label-text",
 	"pie-chart__label-text--black": "a8ccharts-gnszbG-pie-chart__label-text--black",

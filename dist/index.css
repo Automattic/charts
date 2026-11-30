@@ -132,6 +132,10 @@
     border: var(--wpds-border-width-xs, 1px) solid CanvasText;
   }
 }
+.a8ccharts-fpNVAq-chart-layout {
+  isolation: isolate;
+}
+
 .a8ccharts-fpNVAq-chart-layout__content {
   flex: 1;
   min-width: 0;
@@ -189,7 +193,7 @@
   background-color: var(--a8c-charts-color-surface);
 }
 .a8ccharts-bIyhgG-xy-plot {
-  isolation: isolate;
+  z-index: 1;
   position: relative;
 }
 .a8ccharts-inuQka-line-chart {
@@ -222,6 +226,7 @@
 }
 
 .a8ccharts-inuQka-line-chart__annotations-overlay {
+  z-index: 1;
   pointer-events: none;
   position: absolute;
   top: 0;
@@ -585,7 +590,6 @@
   font-size: inherit !important;
 }
 .a8ccharts-O3YMOW-heatmap-chart {
-  isolation: isolate;
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -1046,10 +1050,6 @@
     transition: none;
   }
 }
-.a8ccharts-gnszbG-pie-chart {
-  isolation: isolate;
-}
-
 .a8ccharts-gnszbG-pie-chart__plot {
   position: relative;
 }
@@ -1078,10 +1078,6 @@
 .a8ccharts-gnszbG-pie-chart__label-text--white {
   fill: #fff;
 }
-.a8ccharts-YtTOxW-pie-semi-circle-chart {
-  isolation: isolate;
-}
-
 .a8ccharts-YtTOxW-pie-semi-circle-chart__plot {
   position: relative;
 }

@@ -13,6 +13,7 @@ This is an alpha version! The changes listed here are not final.
 - Bar chart: Sum comparison series into one bar beside each stack in the stacked layout, keyed `COMPARISON_TOTAL_KEY` and colored by the new `--a8c-charts-color-comparison` role.
 
 ### Fixed
+- Keep a hidden legend item from showing through a tooltip that covers it in bar, line and area charts.
 - Tooltips: Stop a tooltip at the edge of a scrolling card from adding scrollbars that resize the chart, as it appears, changes, or sits flush with the edge.
 
 ## [4.16.2] - 2026-11-23
