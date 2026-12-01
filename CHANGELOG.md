@@ -11,6 +11,7 @@ This is an alpha version! The changes listed here are not final.
 
 ### Added
 - Area and bar charts: Add `emphasizedSeries` to bring one series out and dim the others, comparison bars included.
+- Leaderboard chart: Add `figureColumns`, which draws further figures and their change in columns after the value, from the `figures` on each entry.
 
 ## [4.17.0] - 2026-11-30
 ### Added

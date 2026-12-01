@@ -913,6 +913,11 @@
   text-align: center;
 }
 
+.a8ccharts-GovfoW-figureValue {
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: var(--wpds-dimension-gap-md, 12px);
+}
+
 .a8ccharts-GovfoW-overlayLabel {
   align-items: center;
 }

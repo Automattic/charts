@@ -10742,6 +10742,7 @@ var leaderboard_chart_module_default = {
 	"deltaValue--neutral": "a8ccharts-GovfoW-deltaValue--neutral",
 	"deltaValue--up": "a8ccharts-GovfoW-deltaValue--up",
 	"emptyState": "a8ccharts-GovfoW-emptyState",
+	"figureValue": "a8ccharts-GovfoW-figureValue",
 	"fitEmptyState": "a8ccharts-GovfoW-fitEmptyState",
 	"grid": "a8ccharts-GovfoW-grid",
 	"grid--comparison": "a8ccharts-GovfoW-grid--comparison",
@@ -10770,7 +10771,7 @@ const toDelta = (currentValue, previousValue) => {
 	return (currentValue - previousValue) / Math.abs(previousValue) * 100;
 };
 /**
-* Fills in the shares and delta an entry omits, derived from its values.
+* Fills in the shares and deltas an entry omits, derived from its values.
 *
 * @param data                    - Leaderboard entries; passed shares and delta win over derived ones.
 * @param options                 - Resolver options.
@@ -10789,11 +10790,19 @@ function resolveLeaderboardEntries(data, { includePrevious, clampNegative = fals
 		const passedOrDerivedPrevious = entry.previousShare ?? (entry.previousValue != null ? toShare(entry.previousValue, max) : void 0);
 		const previousShare = passedOrDerivedPrevious !== void 0 ? clamp(passedOrDerivedPrevious) : void 0;
 		const delta = entry.delta ?? toDelta(entry.currentValue, entry.previousValue);
+		const figures = entry.figures && Object.fromEntries(Object.entries(entry.figures).map(([id, figure]) => {
+			const figureDelta = figure.delta ?? toDelta(figure.value, figure.previousValue);
+			return [id, {
+				...figure,
+				...figureDelta !== void 0 && { delta: figureDelta }
+			}];
+		}));
 		return {
 			...entry,
 			currentShare: clamp(entry.currentShare ?? toShare(entry.currentValue, max)),
 			...previousShare !== void 0 && { previousShare },
-			...delta !== void 0 && { delta }
+			...delta !== void 0 && { delta },
+			...figures && { figures }
 		};
 	});
 }
@@ -10839,8 +10848,43 @@ const defaultDeltaFormatter = (value) => {
 * @return A CSS width value.
 */
 const getBarWidth = (share) => `calc(${share}% - var(--a8c-charts-dimension-leaderboard-bar-hover-inset, 0px) * ${share} / 100)`;
+const NO_FIGURE_COLUMNS = [];
 const hasPreviousValue = (entry) => entry.previousValue != null && entry.previousShare != null;
 const hasDeltaValue = (entry) => hasPreviousValue(entry) && entry.delta != null;
+/**
+* A figure's change, or a placeholder that says why there is none.
+*
+* @param props                  - Component props.
+* @param props.delta            - The percentage change, or undefined when there is none to show.
+* @param props.hasPreviousValue - Whether the figure had a previous value, which tells the two placeholders apart.
+* @param props.deltaFormatter   - Formats the change.
+* @param props.label            - The figure's name, read out before its change.
+* @return The cell.
+*/
+const DeltaCell = ({ delta, hasPreviousValue: hasPrevious, deltaFormatter, label }) => {
+	const name = label && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.VisuallyHidden, {
+		render: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {}),
+		children: `${label} `
+	});
+	if (delta !== void 0) return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(_wordpress_ui.Text, {
+		className: (0, clsx.default)(leaderboard_chart_module_default.deltaValue, leaderboard_chart_module_default[DELTA_TREND_CLASS[Math.sign(delta) + 1]]),
+		children: [name, deltaFormatter(delta)]
+	});
+	return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(_wordpress_ui.Text, {
+		className: (0, clsx.default)(leaderboard_chart_module_default.deltaValue, leaderboard_chart_module_default.deltaPlaceholder, leaderboard_chart_module_default[DELTA_TREND_CLASS[1]]),
+		children: [
+			name,
+			/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+				"aria-hidden": "true",
+				children: "—"
+			}),
+			/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.VisuallyHidden, {
+				render: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {}),
+				children: hasPrevious ? (0, _wordpress_i18n.__)("Percentage change unavailable", "jetpack-charts") : (0, _wordpress_i18n.__)("No comparison data", "jetpack-charts")
+			})
+		]
+	});
+};
 /**
 * A layered row's cell that takes pointer events of its own (a value tooltip)
 * sits above the row button; pass its clicks on so they still drill down.
@@ -10914,6 +10958,7 @@ const BarWithLabel = ({ entry, withComparison, withOverlayLabel, primaryColor, s
 * @param props.secondaryColor   - Secondary color for comparison period bars
 * @param props.valueFormatter   - Custom formatter for values
 * @param props.deltaFormatter   - Custom formatter for delta values
+* @param props.figureColumns    - Columns of further figures, drawn after the value
 * @param props.loading          - Whether the chart is in loading state
 * @param props.fitRows          - Whether to show only the rows that fit the chart's height
 * @param props.animation        - Whether the chart should animate on load
@@ -10927,7 +10972,7 @@ const BarWithLabel = ({ entry, withComparison, withOverlayLabel, primaryColor, s
 * @param props.ariaLabel        - Accessible name for the list, defaulting to "Leaderboard chart"
 * @return JSX element representing the leaderboard chart
 */
-const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propWidth, height: propHeight, withComparison = false, withOverlayLabel = false, negativeBars = "diverge", primaryColor, secondaryColor, valueFormatter = defaultValueFormatter, deltaFormatter = defaultDeltaFormatter, animation, loading = false, fitRows = false, showLegend = false, legend = {}, legendLabels, gap = "md", ariaLabel, className, style, children }) => {
+const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propWidth, height: propHeight, withComparison = false, withOverlayLabel = false, negativeBars = "diverge", primaryColor, secondaryColor, valueFormatter = defaultValueFormatter, deltaFormatter = defaultDeltaFormatter, figureColumns, animation, loading = false, fitRows = false, showLegend = false, legend = {}, legendLabels, gap = "md", ariaLabel, className, style, children }) => {
 	const legendInteractive = legend.interactive ?? false;
 	const legendPosition = legend.position ?? "bottom";
 	const chartId = useChartId(providedChartId);
@@ -11022,6 +11067,8 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 	const shouldFitRows = fitRows && isMeasurable;
 	const showComparisonColumn = withComparison && isComparisonVisible;
 	const hasDeltaColumn = showComparisonColumn && isPrimaryVisible;
+	const shownFigureColumns = isPrimaryVisible && figureColumns || NO_FIGURE_COLUMNS;
+	const valueTracks = (1 + shownFigureColumns.length) * (hasDeltaColumn ? 2 : 1);
 	if (!data || data.length === 0) return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ChartInstanceContext.Provider, {
 		value: { chartId },
 		children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)(ChartLayout, {
@@ -11092,13 +11139,11 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 					"aria-label": ariaLabel ?? (0, _wordpress_i18n.__)("Leaderboard chart", "jetpack-charts"),
 					"data-leaderboard-grid": true,
 					className: (0, clsx.default)(leaderboard_chart_module_default.grid, { [leaderboard_chart_module_default["grid--comparison"]]: hasDeltaColumn }),
+					style: shownFigureColumns.length > 0 ? { gridTemplateColumns: `minmax(0, 1fr) repeat(${valueTracks}, auto)` } : void 0,
 					children: resolvedData.map((entry, rowIndex) => {
 						const rowStyle = shouldFitRows && rowIndex >= fittedCount ? { visibility: "hidden" } : void 0;
 						const hasPreviousPeriodValue = hasPreviousValue(entry);
 						const hasDelta = hasDeltaValue(entry);
-						const showComparisonValue = showComparisonColumn && hasDelta;
-						const showComparisonPlaceholder = showComparisonColumn && !hasDelta;
-						const deltaTrendClass = leaderboard_chart_module_default[DELTA_TREND_CLASS[showComparisonValue ? Math.sign(entry.delta) + 1 : 1]];
 						const rowCells = /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.Stack, {
 							direction: "column",
 							gap: labelSpacing,
@@ -11117,19 +11162,26 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 							className: (0, clsx.default)(leaderboard_chart_module_default.valueContainer, { [leaderboard_chart_module_default.overlayLabel]: withOverlayLabel }),
 							children: [
 								isPrimaryVisible && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.Text, { children: valueFormatter(entry.currentValue) }),
-								showComparisonValue && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.Text, {
-									className: (0, clsx.default)(leaderboard_chart_module_default.deltaValue, deltaTrendClass),
-									children: deltaFormatter(entry.delta)
+								showComparisonColumn && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(DeltaCell, {
+									delta: hasDelta ? entry.delta : void 0,
+									hasPreviousValue: hasPreviousPeriodValue,
+									deltaFormatter
 								}),
-								showComparisonPlaceholder && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(_wordpress_ui.Text, {
-									className: (0, clsx.default)(leaderboard_chart_module_default.deltaValue, leaderboard_chart_module_default.deltaPlaceholder, deltaTrendClass),
-									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
-										"aria-hidden": "true",
-										children: "—"
-									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.VisuallyHidden, {
-										render: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {}),
-										children: hasPreviousPeriodValue ? (0, _wordpress_i18n.__)("Percentage change unavailable", "jetpack-charts") : (0, _wordpress_i18n.__)("No comparison data", "jetpack-charts")
-									})]
+								shownFigureColumns.map((column) => {
+									const figure = entry.figures?.[column.id];
+									const hasPreviousFigure = figure?.previousValue != null;
+									return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react.Fragment, { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.Text, {
+										className: leaderboard_chart_module_default.figureValue,
+										children: figure && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, react_jsx_runtime.jsxs)(_wordpress_ui.VisuallyHidden, {
+											render: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {}),
+											children: [column.label, " "]
+										}), (column.format ?? valueFormatter)(figure.value)] })
+									}), showComparisonColumn && (figure ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)(DeltaCell, {
+										delta: hasPreviousFigure ? figure.delta : void 0,
+										hasPreviousValue: hasPreviousFigure,
+										deltaFormatter,
+										label: column.label
+									}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {}))] }, column.id);
 								})
 							]
 						})] });
