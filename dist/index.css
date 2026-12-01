@@ -307,6 +307,12 @@
   overflow: visible;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .a8ccharts-jlynaq-area-chart path {
+    transition: opacity var(--wpds-motion-duration-md, .2s) var(--wpds-motion-easing-subtle, cubic-bezier(.15, 0, .15, 1));
+  }
+}
+
 @keyframes a8ccharts-jlynaq-rise {
   from {
     transform: scaleY(0);
@@ -322,6 +328,12 @@
 
 .a8ccharts-97yN9W-bar-chart .visx-bar, .a8ccharts-97yN9W-bar-chart .bar-chart__comparison-bar {
   rx: var(--a8c-charts-border-radius-bar-chart);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .a8ccharts-97yN9W-bar-chart .visx-bar, .a8ccharts-97yN9W-bar-chart .bar-chart__comparison-bar {
+    transition: opacity var(--wpds-motion-duration-md, .2s) var(--wpds-motion-easing-subtle, cubic-bezier(.15, 0, .15, 1));
+  }
 }
 
 .a8ccharts-97yN9W-bar-chart--animated rect {

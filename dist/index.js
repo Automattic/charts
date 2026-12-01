@@ -5362,6 +5362,36 @@ const LineChartResponsive = attachSubComponents(withResponsive(LineChartWithProv
 	AnnotationsOverlay: LineChartAnnotationsOverlay,
 	Annotation: LineChartAnnotation
 });
+// src/constants.ts
+/** How much of a series shows while `emphasizedSeries` brings another one out. */
+const DIMMED_SERIES_OPACITY = .25;
+// src/charts/private/series-emphasis.ts
+/**
+* Resolves `emphasizedSeries` against the primary series.
+*
+* @param data             - The chart's series.
+* @param emphasizedSeries - The label to bring out; null or undefined for none.
+* @return An opacity reader, where a comparison series reads as the primary it shadows. A label
+* no primary series carries dims nothing and warns once, but not before the data has arrived.
+*/
+function useSeriesEmphasis(data, emphasizedSeries) {
+	const known = emphasizedSeries != null && data.some((series) => series.options?.type !== "comparison" && series.label === emphasizedSeries);
+	if (emphasizedSeries != null && data.length && !known) warnOnce(`series-emphasis-${emphasizedSeries}`, `emphasizedSeries "${emphasizedSeries}" matches no primary series label, so nothing is dimmed.`);
+	const shadowedPrimary = useMemo(() => {
+		const primaries = data.filter((series) => series.options?.type !== "comparison");
+		const primaryByGroup = new Map(primaries.map((series) => [series.group, series.label]));
+		const onlyPrimary = primaries.length === 1 ? primaries[0].label : void 0;
+		return new Map(data.flatMap((series) => {
+			const primary = primaryByGroup.get(series.group) ?? onlyPrimary;
+			return series.options?.type === "comparison" && primary ? [[series.label, primary]] : [];
+		}));
+	}, [data]);
+	return useMemo(() => (label) => known && (shadowedPrimary.get(label) ?? label) !== emphasizedSeries ? DIMMED_SERIES_OPACITY : void 0, [
+		emphasizedSeries,
+		known,
+		shadowedPrimary
+	]);
+}
 // src/charts/area-chart/area-chart.module.scss
 var area_chart_module_default = {
 	"area-chart": "a8ccharts-jlynaq-area-chart",
@@ -5450,7 +5480,7 @@ const HoverGlyphs = ({ visibleSeries, stacked, stackOffset, getElementStyles, st
 	});
 };
 // src/charts/area-chart/area-chart.tsx
-const AreaChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = true, withTooltipCrosshairs, showLegend = false, legend = {}, stacked = true, stackOffset = "none", smoothing = true, curveType, fillOpacity, withStroke, renderTooltip = renderDefaultTooltip, animation, options = {}, onPointerDown, onPointerUp, onPointerMove, onPointerOut, zoomable = false, rescaleYOnVisibilityChange = true, defaultHiddenSeries, children, gridVisibility, gap = "md", compactWhenShort = false }, ref) => {
+const AreaChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = true, withTooltipCrosshairs, showLegend = false, legend = {}, stacked = true, stackOffset = "none", smoothing = true, curveType, fillOpacity, withStroke, renderTooltip = renderDefaultTooltip, animation, options = {}, onPointerDown, onPointerUp, onPointerMove, onPointerOut, zoomable = false, rescaleYOnVisibilityChange = true, defaultHiddenSeries, emphasizedSeries, children, gridVisibility, gap = "md", compactWhenShort = false }, ref) => {
 	const legendInteractive = legend.interactive ?? false;
 	const legendShape = legend.shape ?? "rect";
 	const legendPosition = legend.position ?? "bottom";
@@ -5458,6 +5488,7 @@ const AreaChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 	const theme = useXYChartTheme(data);
 	const chartId = useChartId(providedChartId);
 	const hiddenSeries = useDefaultHiddenSeries(chartId, defaultHiddenSeries);
+	const getSeriesOpacity = useSeriesEmphasis(data, emphasizedSeries);
 	const isSeriesVisible = useCallback((seriesLabel) => !hiddenSeries.has(seriesLabel), [hiddenSeries]);
 	const chartRef = useRef(null);
 	const [selectedIndex, setSelectedIndex] = useState(void 0);
@@ -5694,6 +5725,7 @@ const AreaChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 			data: seriesData,
 			index
 		});
+		const opacity = getSeriesOpacity(seriesData.label);
 		return /* @__PURE__ */ jsx(AnimatedAreaSeries, {
 			dataKey: seriesData?.label,
 			data: seriesData.data,
@@ -5701,13 +5733,15 @@ const AreaChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 			yAccessor: isVisible ? accessors.yAccessor : zeroYAccessor,
 			fill: color,
 			fillOpacity: resolvedFillOpacity,
+			opacity,
 			...stacked ? {} : {
 				renderLine: resolvedWithStroke,
 				curve
 			},
 			lineProps: {
 				stroke: color,
-				...lineStyles
+				...lineStyles,
+				...opacity === void 0 ? {} : { opacity }
 			}
 		}, seriesData?.label || index);
 	};
@@ -5852,6 +5886,9 @@ var bar_chart_module_default = {
 	"rise": "a8ccharts-97yN9W-rise",
 	"stretch": "a8ccharts-97yN9W-stretch"
 };
+// src/charts/bar-chart/constants.ts
+/** The `key` a stacked layout draws its comparison total under, and hands to its callbacks. */
+const COMPARISON_TOTAL_KEY = "a8c-charts-comparison-total";
 // src/charts/bar-chart/private/category.ts
 /**
 * Whether two data points sit at the same category: the same label, or the same date.
@@ -6443,7 +6480,7 @@ function computeSlotRect(params) {
 	};
 }
 // src/charts/bar-chart/private/classified-bar-series.tsx
-const ClassifiedBarSeries = ({ barClassName, primaryKeys, groupPadding, ...props }) => {
+const ClassifiedBarSeries = ({ barClassName, primaryKeys, groupPadding, opacity, ...props }) => {
 	const { xScale, yScale, horizontal } = useContext(DataContext);
 	const bandScale = horizontal ? yScale : xScale;
 	const valueScale = horizontal ? xScale : yScale;
@@ -6469,7 +6506,8 @@ const ClassifiedBarSeries = ({ barClassName, primaryKeys, groupPadding, ...props
 			y: horizontal ? position : baseline + Math.min(0, value - baseline),
 			width: horizontal ? Math.abs(value - baseline) : groupScale.bandwidth(),
 			height: horizontal ? groupScale.bandwidth() : Math.abs(value - baseline),
-			fill: color
+			fill: color,
+			opacity
 		});
 	}, [
 		bandScale,
@@ -6479,7 +6517,8 @@ const ClassifiedBarSeries = ({ barClassName, primaryKeys, groupPadding, ...props
 		props.dataKey,
 		props.xAccessor,
 		props.yAccessor,
-		barClassName
+		barClassName,
+		opacity
 	]);
 	return /* @__PURE__ */ jsx(GlyphSeries, {
 		...props,
@@ -6487,7 +6526,7 @@ const ClassifiedBarSeries = ({ barClassName, primaryKeys, groupPadding, ...props
 	});
 };
 // src/charts/bar-chart/private/slotted-bar-series.tsx
-const SlottedBarSeries = ({ barClassName, slotKeys, slotKey, thickness, groupPadding, ...props }) => {
+const SlottedBarSeries = ({ barClassName, opacity, slotKeys, slotKey, thickness, groupPadding, ...props }) => {
 	const { xScale, yScale, horizontal } = useContext(DataContext);
 	const bandScale = horizontal ? yScale : xScale;
 	const valueScale = horizontal ? xScale : yScale;
@@ -6510,7 +6549,8 @@ const SlottedBarSeries = ({ barClassName, slotKeys, slotKey, thickness, groupPad
 		return /* @__PURE__ */ jsx("rect", {
 			...rect,
 			className: clsx("visx-bar", barClassName?.(datum)),
-			fill: color
+			fill: color,
+			opacity
 		});
 	}, [
 		bandScale,
@@ -6521,7 +6561,8 @@ const SlottedBarSeries = ({ barClassName, slotKeys, slotKey, thickness, groupPad
 		thickness,
 		props.xAccessor,
 		props.yAccessor,
-		barClassName
+		barClassName,
+		opacity
 	]);
 	return /* @__PURE__ */ jsx(GlyphSeries, {
 		...props,
@@ -6644,7 +6685,7 @@ function getStackEnd(stack, key, segment, category, horizontal, clamp) {
 	if (segment.end > 0 && end === extent[1]) return horizontal ? "right" : "top";
 	if (segment.end < 0 && end === extent[0]) return horizontal ? "left" : "bottom";
 }
-const StackedBarSeries = ({ barClassName, slotKeys, slotKey, groupPadding, stack, ...props }) => {
+const StackedBarSeries = ({ barClassName, opacity, slotKeys, slotKey, groupPadding, stack, ...props }) => {
 	const { xScale, yScale, horizontal } = useContext(DataContext);
 	const bandScale = horizontal ? yScale : xScale;
 	const valueScale = horizontal ? xScale : yScale;
@@ -6681,7 +6722,8 @@ const StackedBarSeries = ({ barClassName, slotKeys, slotKey, groupPadding, stack
 			...rect,
 			"data-stack-end": getStackEnd(stack, dataKey, segment, datum, !!horizontal, clamp),
 			className: clsx("visx-bar", barClassName?.(datum)),
-			fill: color
+			fill: color,
+			opacity
 		});
 	}, [
 		stack,
@@ -6694,7 +6736,8 @@ const StackedBarSeries = ({ barClassName, slotKeys, slotKey, groupPadding, stack
 		slotKey,
 		xAccessor,
 		yAccessor,
-		barClassName
+		barClassName,
+		opacity
 	]);
 	return /* @__PURE__ */ jsx(GlyphSeries, {
 		...props,
@@ -6705,6 +6748,7 @@ const StackedBarSeries = ({ barClassName, slotKeys, slotKey, groupPadding, stack
 	});
 };
 // src/charts/bar-chart/private/bar-layer.tsx
+const noBarClass = () => void 0;
 /**
 * Wraps the stacked bars so the entrance animation grows them from the zero line.
 *
@@ -6735,6 +6779,8 @@ const StackedBarGroup = ({ horizontal, children }) => {
 * @param props.primaryEntries   - The visible primary series, for a grouped layout.
 * @param props.primaryKeys      - Their labels, in group order.
 * @param props.getBarBackground - Reads a series' bar fill.
+* @param props.getSeriesOpacity - Reads a series' opacity, or undefined for full strength.
+* @param props.drawsEmphasis    - Whether the host passes `emphasizedSeries`.
 * @param props.barClassName     - Adds classes to a bar.
 * @param props.groupPadding     - The padding between the bars of a category.
 * @param props.horizontal       - Whether the bars run horizontally.
@@ -6742,7 +6788,7 @@ const StackedBarGroup = ({ horizontal, children }) => {
 * @param props.yAccessor        - Reads a datum's y value.
 * @return The bars.
 */
-const BarLayer = ({ chartId, barSlots, selectedBar, primaryEntries, primaryKeys, getBarBackground, barClassName, groupPadding, horizontal, xAccessor, yAccessor }) => {
+const BarLayer = ({ chartId, barSlots, selectedBar, primaryEntries, primaryKeys, getBarBackground, getSeriesOpacity, drawsEmphasis, barClassName, groupPadding, horizontal, xAccessor, yAccessor }) => {
 	let bars;
 	if (barSlots?.kind === "stacked") bars = /* @__PURE__ */ jsx(StackedBarGroup, {
 		horizontal,
@@ -6752,6 +6798,7 @@ const BarLayer = ({ chartId, barSlots, selectedBar, primaryEntries, primaryKeys,
 			xAccessor,
 			yAccessor,
 			colorAccessor: getBarBackground(index),
+			opacity: getSeriesOpacity(series.label),
 			barClassName,
 			slotKeys: barSlots.slotKeys,
 			slotKey: barSlots.slotOf(series.label),
@@ -6767,6 +6814,7 @@ const BarLayer = ({ chartId, barSlots, selectedBar, primaryEntries, primaryKeys,
 			xAccessor,
 			yAccessor,
 			colorAccessor: getBarBackground(index),
+			opacity: getSeriesOpacity(series.label),
 			barClassName,
 			slotKeys: barSlots.slotKeys,
 			slotKey: barSlots.slotOf(series.label),
@@ -6774,7 +6822,7 @@ const BarLayer = ({ chartId, barSlots, selectedBar, primaryEntries, primaryKeys,
 			groupPadding
 		}, series.label))
 	});
-	else if (barClassName) bars = /* @__PURE__ */ jsx("g", {
+	else if (barClassName || drawsEmphasis) bars = /* @__PURE__ */ jsx("g", {
 		className: "visx-bar-group",
 		children: primaryEntries.map(({ series, index }) => /* @__PURE__ */ jsx(ClassifiedBarSeries, {
 			dataKey: series.label,
@@ -6782,7 +6830,8 @@ const BarLayer = ({ chartId, barSlots, selectedBar, primaryEntries, primaryKeys,
 			xAccessor,
 			yAccessor,
 			colorAccessor: getBarBackground(index),
-			barClassName,
+			opacity: getSeriesOpacity(series.label),
+			barClassName: barClassName ?? noBarClass,
 			primaryKeys,
 			groupPadding
 		}, series.label))
@@ -6828,9 +6877,6 @@ function SlotTooltipMembers({ members }) {
 	}, [members]);
 	return null;
 }
-// src/charts/bar-chart/constants.ts
-/** The `key` a stacked layout draws its comparison total under, and hands to its callbacks. */
-const COMPARISON_TOTAL_KEY = "a8c-charts-comparison-total";
 // src/charts/bar-chart/private/overlap-bars.ts
 const PRIMARY_SLOT = "primary";
 const COMPARISON_SLOT = "comparison";
@@ -7137,7 +7183,7 @@ const MAX_GROUP_PADDING = .9;
 */
 const COMPARISON_TICK_GAP_FACTOR = .75;
 // src/charts/bar-chart/private/comparison-bars.tsx
-const ComparisonBars = ({ comparisonEntries, primaryKeys, groupPadding, horizontal, xAccessor, yAccessor, getElementStyles, resolveFill }) => {
+const ComparisonBars = ({ comparisonEntries, primaryKeys, groupPadding, horizontal, xAccessor, yAccessor, getElementStyles, resolveFill, getSeriesOpacity }) => {
 	const context = useContext(DataContext);
 	const xScale = context?.xScale;
 	const yScale = context?.yScale;
@@ -7161,6 +7207,7 @@ const ComparisonBars = ({ comparisonEntries, primaryKeys, groupPadding, horizont
 			index
 		});
 		const widthFactor = barStyles?.widthFactor ?? 1.5;
+		const opacity = getSeriesOpacity?.(primaryKey) ?? barStyles?.opacity;
 		series.data.forEach((datum, i) => {
 			const bandPosition = Number(bandScale(bandAccessor(datum)));
 			const valuePosition = Number(valueScale(Number(valueAccessor(datum))));
@@ -7183,7 +7230,7 @@ const ComparisonBars = ({ comparisonEntries, primaryKeys, groupPadding, horizont
 				width: rect.width,
 				height: rect.height,
 				fill: resolveFill(entry, datum),
-				opacity: barStyles?.opacity
+				opacity
 			}, `${index}-${i}`));
 		});
 	});
@@ -7589,7 +7636,9 @@ const renderTooltipRow = (label, value) => /* @__PURE__ */ jsx("div", {
 	className: bar_chart_module_default["bar-chart__tooltip-row"],
 	children: sprintf(__("%1$s: %2$s", "jetpack-charts"), label, value)
 });
-const BarChartInternal = ({ data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = false, showLegend = false, legend = {}, gridVisibility: gridVisibilityProp, renderTooltip, tooltipPlacement, tooltipAnchorTop, tooltipStyle, barClassName, options = {}, orientation = "vertical", layout = "grouped", withPatterns = false, showZeroValues = false, withBandHighlight = false, onBandHighlightChange, defaultHiddenSeries, animation, children, gap = "md", compactWhenShort = false, onPointerDown, onPointerUp, onDatumActivate }) => {
+const BarChartInternal = (props) => {
+	const { data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = false, showLegend = false, legend = {}, gridVisibility: gridVisibilityProp, renderTooltip, tooltipPlacement, tooltipAnchorTop, tooltipStyle, barClassName, options = {}, orientation = "vertical", layout = "grouped", withPatterns = false, showZeroValues = false, withBandHighlight = false, onBandHighlightChange, defaultHiddenSeries, emphasizedSeries, animation, children, gap = "md", compactWhenShort = false, onPointerDown, onPointerUp, onDatumActivate } = props;
+	const drawsEmphasis = "emphasizedSeries" in props;
 	if (layout === "stacked" && showZeroValues) warnOnce("bar-chart-stacked-zero-values", "BarChart: showZeroValues has no effect in a stacked layout.");
 	const valueScaleOptions = orientation === "horizontal" ? options.xScale : options.yScale;
 	if (layout === "stacked" && valueScaleOptions?.type && valueScaleOptions.type !== "linear") warnOnce(`bar-chart-stacked-${valueScaleOptions.type}-scale`, `BarChart: a stacked layout draws on a linear value scale, so the ${valueScaleOptions.type} scale is ignored.`);
@@ -7760,6 +7809,11 @@ const BarChartInternal = ({ data, ariaLabel, chartId: providedChartId, width, he
 		chartOptions.yScale,
 		horizontal
 	]);
+	const getSeriesOpacity = useSeriesEmphasis(data, emphasizedSeries);
+	const getBarOpacity = useCallback((label) => {
+		if (label !== "a8c-charts-comparison-total") return getSeriesOpacity(label);
+		return data.some((series) => series.options?.type === "comparison" && getSeriesOpacity(series.label) === void 0) ? void 0 : getSeriesOpacity(label);
+	}, [getSeriesOpacity, data]);
 	const getBarBackground = useCallback((index) => (datum) => withPatterns ? `url(#${getPatternId(chartId, index)})` : datum.color ?? barColors[index] ?? "", [
 		withPatterns,
 		barColors,
@@ -8050,7 +8104,8 @@ const BarChartInternal = ({ data, ariaLabel, chartId: providedChartId, width, he
 									xAccessor: chartOptions.accessors.xAccessor,
 									yAccessor: chartOptions.accessors.yAccessor,
 									getElementStyles,
-									resolveFill: resolveComparisonFill
+									resolveFill: resolveComparisonFill,
+									getSeriesOpacity
 								}),
 								/* @__PURE__ */ jsx(BarLayer, {
 									chartId,
@@ -8059,6 +8114,8 @@ const BarChartInternal = ({ data, ariaLabel, chartId: providedChartId, width, he
 									primaryEntries,
 									primaryKeys,
 									getBarBackground,
+									getSeriesOpacity: getBarOpacity,
+									drawsEmphasis,
 									barClassName,
 									groupPadding,
 									horizontal,
@@ -12090,6 +12147,6 @@ function TrendIndicator({ direction, value, className, style, showIcon = true })
 		})]
 	});
 }
-export { AccessibleTooltip, AreaChartResponsive as AreaChart, AreaChart as AreaChartUnresponsive, BarChartResponsive as BarChart, BarChart as BarChartUnresponsive, BarListChartResponsive as BarListChart, BarListChart as BarListChartUnresponsive, BaseTooltip, COMPARISON_TOTAL_KEY, ConversionFunnelChartWithProvider as ConversionFunnelChart, GeoChartResponsive as GeoChart, GeoChartWithProvider as GeoChartUnresponsive, GlobalChartsContext, GlobalChartsProvider, GlobalChartsProvider as ThemeProvider, GoogleDataTableColumnRoleType, HeatmapChartResponsive as HeatmapChart, HeatmapChart as HeatmapChartUnresponsive, LeaderboardChartResponsive as LeaderboardChart, LeaderboardChart as LeaderboardChartUnresponsive, Legend, LineChartResponsive as LineChart, LineChart as LineChartUnresponsive, PieChartResponsive as PieChart, PieChart as PieChartUnresponsive, PieSemiCircleChartResponsive as PieSemiCircleChart, PieSemiCircleChart as PieSemiCircleChartUnresponsive, Sparkline, SparklineUnresponsive, TooltipBox, TrendIndicator, XYChartTooltip, buildCalendarHeatmapData, buildMonthCalendarHeatmapData, defaultTheme, formatMetricValue, formatPercentage, getBucketInfo, getColorDistance, hexToRgba, isValidHexColor, lightenHexColor, mergeThemes, mixHexColors, normalizeColorToHex, parseAsLocalDate, parseHslString, prefersLightText, relativeLuminance, resolveCssVariable, useBarColors, useBarLegendItems, useCalendarHeatmapData, useChartFormatting, useChartLegendItems, useChartRegistration, useChartScopeElement, useGlobalChartsContext, useGlobalChartsTheme, useLeaderboardLegendItems, useMonthCalendarHeatmapData, validateHexColor };
+export { AccessibleTooltip, AreaChartResponsive as AreaChart, AreaChart as AreaChartUnresponsive, BarChartResponsive as BarChart, BarChart as BarChartUnresponsive, BarListChartResponsive as BarListChart, BarListChart as BarListChartUnresponsive, BaseTooltip, COMPARISON_TOTAL_KEY, ConversionFunnelChartWithProvider as ConversionFunnelChart, DIMMED_SERIES_OPACITY, GeoChartResponsive as GeoChart, GeoChartWithProvider as GeoChartUnresponsive, GlobalChartsContext, GlobalChartsProvider, GlobalChartsProvider as ThemeProvider, GoogleDataTableColumnRoleType, HeatmapChartResponsive as HeatmapChart, HeatmapChart as HeatmapChartUnresponsive, LeaderboardChartResponsive as LeaderboardChart, LeaderboardChart as LeaderboardChartUnresponsive, Legend, LineChartResponsive as LineChart, LineChart as LineChartUnresponsive, PieChartResponsive as PieChart, PieChart as PieChartUnresponsive, PieSemiCircleChartResponsive as PieSemiCircleChart, PieSemiCircleChart as PieSemiCircleChartUnresponsive, Sparkline, SparklineUnresponsive, TooltipBox, TrendIndicator, XYChartTooltip, buildCalendarHeatmapData, buildMonthCalendarHeatmapData, defaultTheme, formatMetricValue, formatPercentage, getBucketInfo, getColorDistance, hexToRgba, isValidHexColor, lightenHexColor, mergeThemes, mixHexColors, normalizeColorToHex, parseAsLocalDate, parseHslString, prefersLightText, relativeLuminance, resolveCssVariable, useBarColors, useBarLegendItems, useCalendarHeatmapData, useChartFormatting, useChartLegendItems, useChartRegistration, useChartScopeElement, useGlobalChartsContext, useGlobalChartsTheme, useLeaderboardLegendItems, useMonthCalendarHeatmapData, validateHexColor };
 
 //# sourceMappingURL=index.js.map
