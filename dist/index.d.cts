@@ -219,6 +219,11 @@ type LeaderboardEntryFields = {
    * label — to give assistive tech a deterministic, human-readable name.
    */
   ariaLabel?: string;
+  /**
+   * With `fitRows`, keeps the row when others are hidden for lack of room, after them and
+   * after the overflow row, which is kept first when the two do not fit together.
+   */
+  pinned?: 'end';
 };
 type LeaderboardEntry = LeaderboardEntryFields & ({
   hasInteractiveLabel?: false;
@@ -1923,6 +1928,11 @@ interface LeaderboardChartProps extends Pick<BaseChartProps<LeaderboardEntry>, '
    * @default false
    */
   fitRows?: boolean;
+  /**
+   * With `fitRows`, builds the one row that stands in for the rows hidden for lack of room,
+   * e.g. an "Other" row summing them. It takes the place of the first hidden row.
+   */
+  getOverflowEntry?: (hiddenEntries: LeaderboardEntry[]) => LeaderboardEntry;
   /**
    * Custom styling for the chart container
    */

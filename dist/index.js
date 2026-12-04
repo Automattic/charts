@@ -10603,6 +10603,7 @@ const useMonthCalendarHeatmapData = (valueByDay, range, options = {}) => {
 * restating it.
 */
 const SUBPIXEL_TOLERANCE = .5;
+const NO_PINNED_ROWS = [];
 /**
 * Counts how many leading rows fit inside the content container.
 *
@@ -10613,49 +10614,109 @@ const SUBPIXEL_TOLERANCE = .5;
 * Every row is a `listitem` div, a direct grid child marked with `data-row-index`;
 * interactive rows hold a button inside it.
 *
-* @param enabled  - Whether to measure at all. When false every row fits.
-* @param rowCount - Total number of rows rendered.
-* @param data     - Rendered row data, whose geometry may change without changing the count.
-* @return Ref for the content container and the number of leading rows that fit.
+* With pinned rows or an overflow row the count comes from every row's height instead, as
+* the rows shown are no longer one leading run.
+*
+* @param enabled       - Whether to measure at all. When false every row fits.
+* @param rowCount      - Total number of rows rendered.
+* @param data          - Rendered row data, whose geometry may change without changing the count.
+* @param pinnedIndices - Rows kept after the others when rows are hidden. Must be a stable array.
+* @param foldsOverflow - Whether one overflow row stands in for the hidden rows.
+* @return Ref for the content container and which rows fit.
 */
-function useFittedRowCount(enabled, rowCount, data) {
+function useFittedRowCount(enabled, rowCount, data, pinnedIndices = NO_PINNED_ROWS, foldsOverflow = false) {
 	const contentRef = useRef(null);
 	const [fittedCount, setFittedCount] = useState(rowCount);
+	const [tailCount, setTailCount] = useState(0);
+	const [needsOverflow, setNeedsOverflow] = useState(false);
 	const [isMeasurable, setIsMeasurable] = useState(true);
+	const overflowHeight = useRef(0);
+	const measuredData = useRef(data);
+	const ordersRows = pinnedIndices.length > 0 || foldsOverflow;
 	const measure = useCallback(() => {
 		const content = contentRef.current;
 		if (!content) return;
 		content.scrollTop = 0;
 		const rows = content.querySelectorAll(":scope > [data-leaderboard-grid] > [data-row-index]");
-		const rowBottoms = [];
+		const rects = [];
 		rows.forEach((row) => {
 			const index = Number(row.getAttribute("data-row-index"));
-			if (!Number.isInteger(index) || index < 0 || index >= rowCount) return;
-			const { bottom } = row.getBoundingClientRect();
-			rowBottoms[index] = Math.max(rowBottoms[index] ?? -Infinity, bottom);
+			if (Number.isInteger(index) && index >= 0 && index < rowCount) rects[index] = row.getBoundingClientRect();
 		});
-		if (rowBottoms.length === 0) {
+		if (rects.length === 0) {
 			setIsMeasurable(false);
 			setFittedCount(rowCount);
+			setTailCount(0);
+			setNeedsOverflow(false);
 			return;
 		}
 		setIsMeasurable(true);
+		if (ordersRows) {
+			const measured = rects.filter((rect) => rect !== void 0);
+			const overflowRect = content.querySelector(":scope > [data-leaderboard-grid] > [data-row-overflow]")?.getBoundingClientRect();
+			const laidOut = [...measured, ...overflowRect ? [overflowRect] : []].sort((a, b) => a.top - b.top);
+			const gap = laidOut.length > 1 ? Math.max(0, laidOut[1].top - laidOut[0].bottom) : 0;
+			const available = content.getBoundingClientRect().bottom + SUBPIXEL_TOLERANCE - laidOut[0].top;
+			const stack = (heights) => heights.reduce((sum, height) => sum + height, 0) + gap * Math.max(0, heights.length - 1);
+			const pinned = new Set(pinnedIndices);
+			const leading = [];
+			const tail = [];
+			for (let index = 0; index < rowCount; index++) {
+				const rect = rects[index];
+				(pinned.has(index) ? tail : leading).push(rect ? rect.bottom - rect.top : 0);
+			}
+			const settle = (fits, shownTail, overflow) => {
+				setFittedCount((current) => current === fits ? current : fits);
+				setTailCount((current) => current === shownTail ? current : shownTail);
+				setNeedsOverflow((current) => current === overflow ? current : overflow);
+			};
+			if (stack([...leading, ...tail]) <= available) {
+				settle(leading.length, tail.length, false);
+				return;
+			}
+			if (foldsOverflow) {
+				if (overflowRect) overflowHeight.current = Math.max(overflowHeight.current, overflowRect.bottom - overflowRect.top);
+				tail.unshift(overflowRect ? overflowHeight.current : leading[leading.length - 1] ?? 0);
+			}
+			for (let fits = leading.length - 1; fits >= 0; fits--) if (stack([...leading.slice(0, fits), ...tail]) <= available) {
+				settle(fits, tail.length, foldsOverflow);
+				return;
+			}
+			let shownTail = tail.length;
+			while (shownTail > 0 && stack(tail.slice(0, shownTail)) > available) shownTail--;
+			settle(0, shownTail, foldsOverflow);
+			return;
+		}
 		const contentBottom = content.getBoundingClientRect().bottom + SUBPIXEL_TOLERANCE;
 		let fits = 0;
-		while (fits < rowBottoms.length && rowBottoms[fits] <= contentBottom) fits++;
+		while (fits < rects.length && rects[fits]?.bottom <= contentBottom) fits++;
 		setFittedCount((current) => current === fits ? current : fits);
-	}, [rowCount]);
+		setTailCount(0);
+		setNeedsOverflow(false);
+	}, [
+		rowCount,
+		ordersRows,
+		pinnedIndices,
+		foldsOverflow
+	]);
 	useLayoutEffect(() => {
 		if (!enabled) {
 			setFittedCount(rowCount);
+			setTailCount(0);
+			setNeedsOverflow(false);
 			return;
+		}
+		if (measuredData.current !== data) {
+			measuredData.current = data;
+			overflowHeight.current = 0;
 		}
 		measure();
 	}, [
 		enabled,
 		rowCount,
 		data,
-		measure
+		measure,
+		needsOverflow
 	]);
 	useLayoutEffect(() => {
 		if (!enabled) return;
@@ -10674,6 +10735,9 @@ function useFittedRowCount(enabled, rowCount, data) {
 	return {
 		contentRef,
 		fittedCount: enabled ? fittedCount : rowCount,
+		tailCount: enabled ? tailCount : 0,
+		needsOverflow: enabled && needsOverflow,
+		ordersRows,
 		isMeasurable
 	};
 }
@@ -10774,17 +10838,22 @@ const toDelta = (currentValue, previousValue) => {
 * @param options                 - Resolver options.
 * @param options.includePrevious - Whether previous values count toward the shared max.
 * @param options.clampNegative   - Whether a negative share draws as an empty bar instead of below zero.
+* @param options.scaledCount     - Leading entries that set the shared max; later ones draw against it, up to a full bar.
 * @return Entries with `currentShare` always set.
 */
-function resolveLeaderboardEntries(data, { includePrevious, clampNegative = false }) {
+function resolveLeaderboardEntries(data, { includePrevious, clampNegative = false, scaledCount = data.length }) {
 	const magnitude = clampNegative ? (value) => Math.max(value, 0) : Math.abs;
 	const clamp = (share) => clampNegative ? Math.max(share, 0) : share;
-	const max = data.reduce((largest, { currentValue, previousValue }) => {
+	const max = data.slice(0, scaledCount).reduce((largest, { currentValue, previousValue }) => {
 		const previous = includePrevious && previousValue != null ? magnitude(previousValue) : 0;
 		return Math.max(largest, magnitude(currentValue), previous);
 	}, 0);
-	return data.map((entry) => {
-		const passedOrDerivedPrevious = entry.previousShare ?? (entry.previousValue != null ? toShare(entry.previousValue, max) : void 0);
+	return data.map((entry, index) => {
+		const share = (value) => {
+			const derived = toShare(value, max);
+			return index < scaledCount ? derived : Math.max(-100, Math.min(100, derived));
+		};
+		const passedOrDerivedPrevious = entry.previousShare ?? (entry.previousValue != null ? share(entry.previousValue) : void 0);
 		const previousShare = passedOrDerivedPrevious !== void 0 ? clamp(passedOrDerivedPrevious) : void 0;
 		const delta = entry.delta ?? toDelta(entry.currentValue, entry.previousValue);
 		const figures = entry.figures && Object.fromEntries(Object.entries(entry.figures).map(([id, figure]) => {
@@ -10796,7 +10865,7 @@ function resolveLeaderboardEntries(data, { includePrevious, clampNegative = fals
 		}));
 		return {
 			...entry,
-			currentShare: clamp(entry.currentShare ?? toShare(entry.currentValue, max)),
+			currentShare: clamp(entry.currentShare ?? share(entry.currentValue)),
 			...previousShare !== void 0 && { previousShare },
 			...delta !== void 0 && { delta },
 			...figures && { figures }
@@ -10804,6 +10873,12 @@ function resolveLeaderboardEntries(data, { includePrevious, clampNegative = fals
 	});
 }
 // src/charts/leaderboard-chart/leaderboard-chart.tsx
+/** CSS `order` of a row while rows are hidden: leading rows, the overflow row, pinned rows. */
+const OVERFLOW_ROW_SLOT = {
+	tail: true,
+	position: 0
+};
+const OVERFLOW_ROW_KEY = "__leaderboard-overflow-row__";
 /** Indexed by `Math.sign( delta ) + 1`, so [negative, neutral, positive]. */
 const DELTA_TREND_CLASS = [
 	"deltaValue--down",
@@ -10900,7 +10975,7 @@ const BarLabel = ({ label, isInteractiveRow }) => /* @__PURE__ */ jsx(Fragment$1
 const Bar = ({ share, color, animation, divergingScale }) => {
 	const isNegative = share < 0;
 	const sideMax = divergingScale?.[isNegative ? "negative" : "positive"];
-	const width = sideMax ? Math.abs(share) / sideMax * 100 : Math.abs(share);
+	const width = sideMax ? Math.min(100, Math.abs(share) / sideMax * 100) : Math.abs(share);
 	const bar = /* @__PURE__ */ jsx("div", {
 		className: clsx(leaderboard_chart_module_default.bar, {
 			[leaderboard_chart_module_default["bar--animated"]]: animation,
@@ -10958,6 +11033,7 @@ const BarWithLabel = ({ entry, withComparison, withOverlayLabel, primaryColor, s
 * @param props.figureColumns    - Columns of further figures, drawn after the value
 * @param props.loading          - Whether the chart is in loading state
 * @param props.fitRows          - Whether to show only the rows that fit the chart's height
+* @param props.getOverflowEntry - Builds the row standing in for the rows `fitRows` hides
 * @param props.animation        - Whether the chart should animate on load
 * @param props.showLegend       - Whether to show legend
 * @param props.legend           - Legend configuration (orientation, position, alignment, shape, shapeStyles, interactive)
@@ -10969,7 +11045,7 @@ const BarWithLabel = ({ entry, withComparison, withOverlayLabel, primaryColor, s
 * @param props.ariaLabel        - Accessible name for the list, defaulting to "Leaderboard chart"
 * @return JSX element representing the leaderboard chart
 */
-const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propWidth, height: propHeight, withComparison = false, withOverlayLabel = false, negativeBars = "diverge", primaryColor, secondaryColor, valueFormatter = defaultValueFormatter, deltaFormatter = defaultDeltaFormatter, figureColumns, animation, loading = false, fitRows = false, showLegend = false, legend = {}, legendLabels, gap = "md", ariaLabel, className, style, children }) => {
+const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propWidth, height: propHeight, withComparison = false, withOverlayLabel = false, negativeBars = "diverge", primaryColor, secondaryColor, valueFormatter = defaultValueFormatter, deltaFormatter = defaultDeltaFormatter, figureColumns, animation, loading = false, fitRows = false, getOverflowEntry, showLegend = false, legend = {}, legendLabels, gap = "md", ariaLabel, className, style, children }) => {
 	const legendInteractive = legend.interactive ?? false;
 	const legendPosition = legend.position ?? "bottom";
 	const chartId = useChartId(providedChartId);
@@ -11024,20 +11100,68 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 		withOverlayLabel
 	]);
 	const withComparisonBars = withComparison && !withOverlayLabel;
-	const resolvedData = useMemo(() => resolveLeaderboardEntries(data ?? [], {
+	const pinnedIndices = useMemo(() => (data ?? []).flatMap((entry, index) => entry.pinned === "end" ? [index] : []), [data]);
+	const { contentRef, fittedCount, tailCount, needsOverflow, ordersRows, isMeasurable } = useFittedRowCount(fitRows && !allSeriesHidden, data?.length ?? 0, data, pinnedIndices, Boolean(getOverflowEntry));
+	const shouldFitRows = fitRows && isMeasurable;
+	const rowSlots = useMemo(() => {
+		const pinned = new Set(pinnedIndices);
+		let leading = 0;
+		let tail = needsOverflow ? 1 : 0;
+		return (data ?? []).map((_, index) => pinned.has(index) ? {
+			tail: true,
+			position: tail++
+		} : {
+			tail: false,
+			position: leading++
+		});
+	}, [
+		data,
+		pinnedIndices,
+		needsOverflow
+	]);
+	const overflowEntry = useMemo(() => {
+		if (!shouldFitRows || !needsOverflow || !getOverflowEntry || !data) return;
+		const hidden = data.filter((_, index) => !rowSlots[index].tail && rowSlots[index].position >= fittedCount);
+		return hidden.length > 0 ? getOverflowEntry(hidden) : void 0;
+	}, [
+		shouldFitRows,
+		needsOverflow,
+		getOverflowEntry,
+		data,
+		rowSlots,
+		fittedCount
+	]);
+	const resolvedData = useMemo(() => resolveLeaderboardEntries(overflowEntry ? [...data ?? [], overflowEntry] : data ?? [], {
 		includePrevious: withComparisonBars,
-		clampNegative: negativeBars === "clamp"
+		clampNegative: negativeBars === "clamp",
+		scaledCount: data?.length ?? 0
 	}), [
 		data,
+		overflowEntry,
 		withComparisonBars,
 		negativeBars
+	]);
+	const rowSequence = useMemo(() => {
+		const indices = resolvedData.map((_, index) => index);
+		if (!shouldFitRows) return indices;
+		const isPinned = (index) => Boolean(rowSlots[index]?.tail);
+		const isOverflow = (index) => index >= rowSlots.length;
+		return [
+			...indices.filter((index) => !isPinned(index) && !isOverflow(index)),
+			...indices.filter(isOverflow),
+			...indices.filter(isPinned)
+		];
+	}, [
+		resolvedData,
+		rowSlots,
+		shouldFitRows
 	]);
 	const divergingScale = useMemo(() => {
 		const scale = {
 			negative: 0,
 			positive: 0
 		};
-		for (const entry of resolvedData) {
+		for (const entry of resolvedData.slice(0, data?.length ?? 0)) {
 			const shares = [entry.currentShare];
 			if (withComparisonBars && hasPreviousValue(entry)) shares.push(entry.previousShare);
 			for (const share of shares) {
@@ -11046,7 +11170,11 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 			}
 		}
 		return scale.negative > 0 ? scale : void 0;
-	}, [resolvedData, withComparisonBars]);
+	}, [
+		resolvedData,
+		data,
+		withComparisonBars
+	]);
 	const isDataValid = Boolean(data && data.length > 0);
 	const chartMetadata = useMemo(() => ({
 		withComparison,
@@ -11060,8 +11188,6 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 		metadata: chartMetadata
 	});
 	const prefersReducedMotion = usePrefersReducedMotion();
-	const { contentRef, fittedCount, isMeasurable } = useFittedRowCount(fitRows && !allSeriesHidden, data?.length ?? 0, data);
-	const shouldFitRows = fitRows && isMeasurable;
 	const showComparisonColumn = withComparison && isComparisonVisible;
 	const hasDeltaColumn = showComparisonColumn && isPrimaryVisible;
 	const shownFigureColumns = isPrimaryVisible && figureColumns || NO_FIGURE_COLUMNS;
@@ -11125,7 +11251,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 			children: /* @__PURE__ */ jsxs("div", {
 				ref: contentRef,
 				className: clsx(leaderboard_chart_module_default.leaderboardChart__content, { [leaderboard_chart_module_default["leaderboardChart__content--fit"]]: shouldFitRows }),
-				children: [shouldFitRows && fittedCount === 0 && !allSeriesHidden && /* @__PURE__ */ jsx("div", {
+				children: [shouldFitRows && fittedCount + tailCount === 0 && !allSeriesHidden && /* @__PURE__ */ jsx("div", {
 					className: clsx(leaderboard_chart_module_default.emptyState, leaderboard_chart_module_default.fitEmptyState),
 					children: __("Not enough space to display data", "jetpack-charts")
 				}), allSeriesHidden ? /* @__PURE__ */ jsx("div", {
@@ -11137,8 +11263,17 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 					"data-leaderboard-grid": true,
 					className: clsx(leaderboard_chart_module_default.grid, { [leaderboard_chart_module_default["grid--comparison"]]: hasDeltaColumn }),
 					style: shownFigureColumns.length > 0 ? { gridTemplateColumns: `minmax(0, 1fr) repeat(${valueTracks}, auto)` } : void 0,
-					children: resolvedData.map((entry, rowIndex) => {
-						const rowStyle = shouldFitRows && rowIndex >= fittedCount ? { visibility: "hidden" } : void 0;
+					children: rowSequence.map((rowIndex) => {
+						const entry = resolvedData[rowIndex];
+						const isOverflowRow = rowIndex === rowSlots.length;
+						const slot = isOverflowRow ? OVERFLOW_ROW_SLOT : rowSlots[rowIndex];
+						const isShown = !shouldFitRows || slot.position < (slot.tail ? tailCount : fittedCount);
+						const rowStyle = shouldFitRows ? {
+							...!isShown && { visibility: "hidden" },
+							...ordersRows && { order: isShown ? 0 : 1 }
+						} : void 0;
+						const rowKey = isOverflowRow ? OVERFLOW_ROW_KEY : entry.id;
+						const rowMarker = isOverflowRow ? { "data-row-overflow": "" } : { "data-row-index": rowIndex };
 						const hasPreviousPeriodValue = hasPreviousValue(entry);
 						const hasDelta = hasDeltaValue(entry);
 						const rowCells = /* @__PURE__ */ jsxs(Fragment$1, { children: [/* @__PURE__ */ jsx(Stack, {
@@ -11184,7 +11319,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 						})] });
 						if (entry.onClick && entry.hasInteractiveLabel) return /* @__PURE__ */ jsx("div", {
 							role: "listitem",
-							"data-row-index": rowIndex,
+							...rowMarker,
 							style: rowStyle,
 							className: leaderboard_chart_module_default.rowItem,
 							children: /* @__PURE__ */ jsxs("div", {
@@ -11205,10 +11340,10 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 									})
 								]
 							})
-						}, entry.id);
+						}, rowKey);
 						if (entry.onClick) return /* @__PURE__ */ jsx("div", {
 							role: "listitem",
-							"data-row-index": rowIndex,
+							...rowMarker,
 							style: rowStyle,
 							className: leaderboard_chart_module_default.rowItem,
 							children: /* @__PURE__ */ jsxs("button", {
@@ -11222,14 +11357,14 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 									size: 24
 								})]
 							})
-						}, entry.id);
+						}, rowKey);
 						return /* @__PURE__ */ jsx("div", {
 							role: "listitem",
-							"data-row-index": rowIndex,
+							...rowMarker,
 							style: rowStyle,
 							className: leaderboard_chart_module_default.row,
 							children: rowCells
-						}, entry.id);
+						}, rowKey);
 					})
 				})]
 			})
