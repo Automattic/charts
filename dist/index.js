@@ -3,7 +3,7 @@ import { formatNumber, formatNumberCompact } from "@automattic/number-formatters
 import { AnimatedAreaSeries, AnimatedAreaStack, AreaSeries, Axis, BarGroup, BarSeries, DataContext, GlyphSeries, Grid, TooltipContext, XYChart, buildChartTheme, useEventEmitter } from "@visx/xychart";
 import { __, _n, _x, sprintf } from "@wordpress/i18n";
 import clsx from "clsx";
-import { Children, Fragment, createContext, createElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, version } from "react";
+import { Children, Fragment, createContext, createElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version } from "react";
 import { differenceInHours, differenceInYears, isValid, parse, parseISO } from "date-fns";
 import { tzOffset } from "@date-fns/tz";
 import { Text, getStringWidth } from "@visx/text";
@@ -8817,6 +8817,62 @@ function sanitizeHtml(html) {
 }
 // src/charts/geo-chart/geo-chart.module.scss
 var geo_chart_module_default = { "container": "a8ccharts-8hS2IW-container" };
+// src/charts/geo-chart/private/use-loader-retry.ts
+const LOADER_URL = "https://www.gstatic.com/charts/loader.js";
+const MAX_RETRIES = 3;
+const RETRY_DELAY_MS = 1e3;
+let pageAttempt = 0;
+let handledAttempt = -1;
+let retriesLeft = MAX_RETRIES;
+let isStalled = false;
+const listeners = /* @__PURE__ */ new Set();
+const getLoaderUrl = (attempt) => attempt === 0 ? LOADER_URL : `${LOADER_URL}?retry=${attempt}`;
+const subscribe = (listener) => {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+};
+const getAttempt = () => pageAttempt;
+const advance = () => {
+	pageAttempt++;
+	listeners.forEach((listener) => listener());
+};
+const restartIfStalled = () => {
+	if (!isStalled || document.visibilityState === "hidden") return;
+	isStalled = false;
+	retriesLeft = MAX_RETRIES;
+	window.removeEventListener("online", restartIfStalled);
+	document.removeEventListener("visibilitychange", restartIfStalled);
+	advance();
+};
+const handleLoaderError = (attempt) => {
+	if (attempt === handledAttempt) return;
+	handledAttempt = attempt;
+	if (retriesLeft === 0) {
+		isStalled = true;
+		window.addEventListener("online", restartIfStalled);
+		document.addEventListener("visibilitychange", restartIfStalled);
+		return;
+	}
+	retriesLeft--;
+	setTimeout(advance, RETRY_DELAY_MS * (MAX_RETRIES - retriesLeft));
+};
+const watchLoaderScript = (attempt) => {
+	document.querySelector(`script[src="${getLoaderUrl(attempt)}"]`)?.addEventListener("error", () => handleLoaderError(attempt));
+};
+/**
+* Retries Google's chart loader script for every map on the page after it fails to load.
+*
+* @return The attempt, to remount the chart with, and the loader URL for it.
+*/
+function useLoaderRetry() {
+	const attempt = useSyncExternalStore(subscribe, getAttempt, getAttempt);
+	useEffect(() => watchLoaderScript(attempt), [attempt]);
+	useEffect(restartIfStalled, []);
+	return {
+		attempt,
+		loaderUrl: getLoaderUrl(attempt)
+	};
+}
 // src/charts/geo-chart/private/use-tooltip-position.ts
 const TOOLTIP_CLASS = "google-visualization-tooltip";
 const isTooltip = (node) => node instanceof HTMLElement && node.classList.contains(TOOLTIP_CLASS);
@@ -9028,6 +9084,7 @@ const GeoChartInternal = ({ className, data, ariaLabel, width, height, region = 
 	}, [onError]);
 	useTooltipPosition(containerRef);
 	const handleLoad = useCallback(() => setIsLoaded(true), []);
+	const { attempt, loaderUrl } = useLoaderRetry();
 	const loadingPlaceholder = /* @__PURE__ */ jsx(Center, {
 		className: clsx("geo-chart", geo_chart_module_default.container, className),
 		style: {
@@ -9104,6 +9161,7 @@ const GeoChartInternal = ({ className, data, ariaLabel, width, height, region = 
 			height
 		},
 		children: [!isLoaded && loadingPlaceholder, /* @__PURE__ */ jsx(TooltipTheme, { children: /* @__PURE__ */ jsx(Chart, {
+			chartLoaderScriptUrl: loaderUrl,
 			chartType: "GeoChart",
 			chartPackages: GEO_CHART_PACKAGES,
 			width,
@@ -9112,7 +9170,7 @@ const GeoChartInternal = ({ className, data, ariaLabel, width, height, region = 
 			options,
 			chartEvents,
 			onLoad: handleLoad
-		}) })]
+		}, attempt) })]
 	});
 };
 const GeoChartWithProvider = (props) => {
