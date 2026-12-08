@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.19.2-alpha] - unreleased
+
+This is an alpha version! The changes listed here are not final.
+
+### Changed
+- Leaderboard chart: Fold pinned rows into the overflow row, and fill the room they leave, when keeping them would leave no other row in view.
+
 ## [4.19.1] - 2026-12-07
 ### Fixed
 - Geo chart: Retry Google's chart loader script when it fails to download, including once the browser is back online or the tab is shown again, instead of showing the loading placeholder until the page is reloaded. [#55832]
@@ -1281,6 +1288,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed lints following ESLint rule changes for TS [#40584]
 - Fixing a bug in Chart storybook data. [#40640]
 
+[4.19.2-alpha]: https://github.com/Automattic/charts/compare/v4.19.1...v4.19.2-alpha
 [4.19.1]: https://github.com/Automattic/charts/compare/v4.19.0...v4.19.1
 [4.19.0]: https://github.com/Automattic/charts/compare/v4.18.0...v4.19.0
 [4.18.0]: https://github.com/Automattic/charts/compare/v4.17.0...v4.18.0

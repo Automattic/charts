@@ -10736,9 +10736,15 @@ function useFittedRowCount(enabled, rowCount, data, pinnedIndices = NO_PINNED_RO
 				if (overflowRect) overflowHeight.current = Math.max(overflowHeight.current, overflowRect.bottom - overflowRect.top);
 				tail.unshift(overflowRect ? overflowHeight.current : leading[leading.length - 1] ?? 0);
 			}
-			for (let fits = leading.length - 1; fits >= 0; fits--) if (stack([...leading.slice(0, fits), ...tail]) <= available) {
+			for (let fits = leading.length - 1; fits >= 1; fits--) if (stack([...leading.slice(0, fits), ...tail]) <= available) {
 				settle(fits, tail.length, foldsOverflow);
 				return;
+			}
+			if (foldsOverflow && tail.length > 1) {
+				for (let fits = leading.length - 1; fits >= 1; fits--) if (stack([...leading.slice(0, fits), tail[0]]) <= available) {
+					settle(fits, 1, true);
+					return;
+				}
 			}
 			let shownTail = tail.length;
 			while (shownTail > 0 && stack(tail.slice(0, shownTail)) > available) shownTail--;
@@ -11179,7 +11185,10 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 	]);
 	const overflowEntry = useMemo(() => {
 		if (!shouldFitRows || !needsOverflow || !getOverflowEntry || !data) return;
-		const hidden = data.filter((_, index) => !rowSlots[index].tail && rowSlots[index].position >= fittedCount);
+		const hidden = data.filter((_, index) => {
+			const slot = rowSlots[index];
+			return slot.position >= (slot.tail ? tailCount : fittedCount);
+		});
 		return hidden.length > 0 ? getOverflowEntry(hidden) : void 0;
 	}, [
 		shouldFitRows,
@@ -11187,7 +11196,8 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 		getOverflowEntry,
 		data,
 		rowSlots,
-		fittedCount
+		fittedCount,
+		tailCount
 	]);
 	const resolvedData = useMemo(() => resolveLeaderboardEntries(overflowEntry ? [...data ?? [], overflowEntry] : data ?? [], {
 		includePrevious: withComparisonBars,
