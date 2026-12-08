@@ -1,32 +1,32 @@
-import { getStringWidth as getStringWidth$1 } from "./visx/text/index.js";
 import { formatNumber, formatNumberCompact } from "@automattic/number-formatters";
 import { AnimatedAreaSeries, AnimatedAreaStack, AreaSeries, Axis, BarGroup, BarSeries, DataContext, GlyphSeries, Grid, TooltipContext, XYChart, buildChartTheme, useEventEmitter } from "@visx/xychart";
 import { __, _n, _x, sprintf } from "@wordpress/i18n";
 import clsx from "clsx";
 import { Children, Fragment, createContext, createElement, forwardRef, isValidElement, useCallback, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, version } from "react";
-import { differenceInHours, differenceInYears, isValid, parse, parseISO } from "date-fns";
-import { tzOffset } from "@date-fns/tz";
-import { Text, getStringWidth } from "@visx/text";
-import deepmerge from "deepmerge";
 import { color, hsl } from "@visx/vendor/d3-color";
+import deepmerge from "deepmerge";
 import { Fragment as Fragment$1, jsx, jsxs } from "react/jsx-runtime";
-import { useTooltip } from "@visx/tooltip";
-import { createScale, getTicks, scaleBand, scaleCanBeZeroed, scaleOrdinal, scaleTime } from "@visx/scale";
 import { Group } from "@visx/group";
 import { LegendItem, LegendLabel, LegendOrdinal, LegendShape } from "@visx/legend";
-import { IconButton, Stack, Text as Text$1, VisuallyHidden } from "@wordpress/ui";
-import { ThemeProvider } from "@wordpress/theme";
+import { createScale, getTicks, scaleBand, scaleCanBeZeroed, scaleOrdinal, scaleTime } from "@visx/scale";
+import { IconButton, Stack, Text, VisuallyHidden } from "@wordpress/ui";
 import { createPortal, flushSync } from "react-dom";
+import { ThemeProvider } from "@wordpress/theme";
+import { tzOffset } from "@date-fns/tz";
+import { differenceInHours, differenceInYears, isValid, parse, parseISO } from "date-fns";
+import { Text as Text$1, getStringWidth } from "@visx/text";
 import { LinearGradient } from "@visx/gradient";
 import { curveCatmullRom, curveLinear, curveMonotoneX } from "@visx/curve";
 import { useParentSize } from "@visx/responsive";
 import { Annotation, CircleSubject, Connector, HtmlLabel, Label, LineSubject } from "@visx/annotation";
 import { bisector } from "@visx/vendor/d3-array";
 import { PatternCircles, PatternHexagons, PatternLines, PatternWaves } from "@visx/pattern";
+import { useTooltip } from "@visx/tooltip";
 import { Chart } from "react-google-charts";
 import DOMPurify from "dompurify";
-import { Icon, chevronRight } from "@wordpress/icons";
+import { Icon as Icon$1, chevronRight } from "@wordpress/icons";
 import { arc, pie } from "@visx/shape";
+import { getStringWidth as getStringWidth$1 } from "./visx/text/index.js";
 // \0rolldown/runtime.js
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -36,12 +36,14 @@ var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 var __copyProps = (to, from, except, desc) => {
-	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-		key = keys[i];
-		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-			get: ((k) => from[k]).bind(null, key),
-			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-		});
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+			desc = __getOwnPropDesc(from, key);
+			__defProp(to, key, {
+				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+				enumerable: !desc || desc.enumerable
+			});
+		}
 	}
 	return to;
 };
@@ -1130,7 +1132,7 @@ const legibleCandidatesFor = (rawBackground, labelColors) => {
 * @return The tracker.
 */
 const buildTracker = (pool, palette, usedHexes) => {
-	const nearest = new Float64Array(pool.length).fill(Infinity);
+	const nearest = new Float64Array(pool.length).fill(1e400);
 	for (let i = 0; i < pool.length; i++) {
 		if (usedHexes.has(pool[i].hex)) continue;
 		for (const color of palette) {
@@ -1168,9 +1170,9 @@ const updateTracker = (tracker, addedColor, usedHexes) => {
 */
 const pickNext = (tracker, usedHexes, anchorHue) => {
 	let farthestIndex = -1;
-	let farthestDistance = -Infinity;
+	let farthestDistance = -1e400;
 	let preferredIndex = -1;
-	let preferredRank = Infinity;
+	let preferredRank = 1e400;
 	for (let i = 0; i < tracker.pool.length; i++) {
 		if (usedHexes.has(tracker.pool[i].hex)) continue;
 		const distance = tracker.nearest[i];
@@ -3909,7 +3911,7 @@ const isIndexSamplingUnusable = (ticks, points, maxTicks, axis) => {
 	if (ticks.length < 2 || points.length < 2) return false;
 	const span = axis.last - axis.first;
 	if (!span) return false;
-	return ticks.slice(1).reduce((nearest, tick, index) => Math.min(nearest, tick.getTime() - ticks[index].getTime()), Infinity) < span / maxTicks * MIN_GAP_IN_LABELS || ticks.length < Math.min(maxTicks, points.length) / 3;
+	return ticks.slice(1).reduce((nearest, tick, index) => Math.min(nearest, tick.getTime() - ticks[index].getTime()), 1e400) < span / maxTicks * MIN_GAP_IN_LABELS || ticks.length < Math.min(maxTicks, points.length) / 3;
 };
 /**
 * Tick values for a continuous time axis, chosen from the points it draws.
@@ -4048,7 +4050,7 @@ function withResponsive(WrappedComponent, { waitForSize = true, derivesOwnHeight
 			else if (parentRef) parentRef.current = node;
 		}, [parentRef]);
 		const [containedHeight, setContainedHeight] = useState(null);
-		const availableWidth = parentWidth > 0 ? Math.min(parentWidth, width === void 0 ? maxWidth : Infinity) : width ?? 0;
+		const availableWidth = parentWidth > 0 ? Math.min(parentWidth, width === void 0 ? maxWidth : 1e400) : width ?? 0;
 		let boxWidth = availableWidth;
 		let boxHeight;
 		if (hasAspectRatio) {
@@ -4734,7 +4736,7 @@ function nearestByX(data, xAccessor, xScale, x) {
 		} : best;
 	}, {
 		index: -1,
-		distance: Infinity
+		distance: 1e400
 	});
 }
 /**
@@ -4974,8 +4976,8 @@ const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 	const yDomain = useMemo(() => {
 		const includeZero = options?.yScale?.zero === true && scaleCanBeZeroed({ type: options.yScale.type ?? "linear" });
 		if (rescaleYOnVisibilityChange && !includeZero) return;
-		let min = Infinity;
-		let max = -Infinity;
+		let min = 1e400;
+		let max = -1e400;
 		for (const series of dataSorted) {
 			if (rescaleYOnVisibilityChange && !isSeriesVisible(series.label)) continue;
 			for (const point of series.data ?? []) {
@@ -4987,7 +4989,7 @@ const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 			}
 		}
 		if (includeZero) {
-			if (min === Infinity) return;
+			if (min === 1e400) return;
 			return max === 0 && min === 0 ? [0, 1] : [Math.min(0, min), Math.max(0, max)];
 		}
 		return min < max ? [min, max] : void 0;
@@ -5018,8 +5020,8 @@ const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 		preventTooltipScroll: tooltipPlacement === "below-axis"
 	});
 	const visibleReadingExtent = useMemo(() => {
-		let min = Infinity;
-		let max = -Infinity;
+		let min = 1e400;
+		let max = -1e400;
 		for (const series of dataSorted) {
 			if (!isSeriesVisible(series.label)) continue;
 			for (const point of series.data) {
@@ -5564,8 +5566,8 @@ const AreaChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 			}
 			return [negMin, posMax];
 		}
-		let max = -Infinity;
-		let min = Infinity;
+		let max = -1e400;
+		let min = 1e400;
 		for (const series of dataSorted) for (const point of series.data) {
 			const v = Number(point?.value);
 			if (!Number.isNaN(v)) {
@@ -5573,7 +5575,7 @@ const AreaChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 				if (v < min) min = v;
 			}
 		}
-		if (max === -Infinity) return void 0;
+		if (max === -1e400) return void 0;
 		return [Math.min(0, min), max];
 	}, [
 		dataSorted,
@@ -5945,8 +5947,8 @@ const isBarRendered = (point) => Number.isFinite(getBarValue(point));
 * @return Value domain, or null when visx should fit its own.
 */
 const getValueScaleDomain = (data, includeZero, isSeriesRendered, tickDecimals) => {
-	let min = Infinity;
-	let max = -Infinity;
+	let min = 1e400;
+	let max = -1e400;
 	for (const series of data) {
 		if (!isSeriesRendered(series)) continue;
 		for (const point of series.data) {
@@ -5956,7 +5958,7 @@ const getValueScaleDomain = (data, includeZero, isSeriesRendered, tickDecimals) 
 			max = Math.max(max, value);
 		}
 	}
-	if (min === Infinity) return [...EMPTY_DOMAIN];
+	if (min === 1e400) return [...EMPTY_DOMAIN];
 	let domain = null;
 	if (min === max) domain = min === 0 ? [...EMPTY_DOMAIN] : [Math.min(0, min), Math.max(0, max)];
 	else if (includeZero) domain = [Math.min(0, min), Math.max(0, max)];
@@ -6695,7 +6697,7 @@ const StackedBarSeries = ({ barClassName, opacity, slotKeys, slotKey, groupPaddi
 		groupPadding
 	]);
 	const { dataKey, xAccessor, yAccessor } = props;
-	const [domainStart, domainEnd] = (horizontal ? xScale : yScale)?.domain() ?? [-Infinity, Infinity];
+	const [domainStart, domainEnd] = (horizontal ? xScale : yScale)?.domain() ?? [-1e400, 1e400];
 	const domainMin = Math.min(Number(domainStart), Number(domainEnd));
 	const domainMax = Math.max(Number(domainStart), Number(domainEnd));
 	const clamp = useCallback((value) => Math.min(domainMax, Math.max(domainMin, value)), [domainMin, domainMax]);
@@ -7312,7 +7314,7 @@ function BandHighlight({ visible, horizontal, onChange }) {
 */
 function nearestBandIndex(data, accessor, scale, position) {
 	let nearest = -1;
-	let distance = Infinity;
+	let distance = 1e400;
 	data.forEach((datum, index) => {
 		const start = scale(accessor(datum));
 		if (start === void 0) return;
@@ -7333,7 +7335,7 @@ function nearestBandIndex(data, accessor, scale, position) {
 * @return 0 inside the segment, Infinity without one, otherwise the gap to its nearer end.
 */
 function distanceToSegment(segment, scale, position) {
-	if (!segment) return Infinity;
+	if (!segment) return 1e400;
 	const [low, high] = [segment.start, segment.end].map((value) => getValueScalePosition(scale, value)).sort((a, b) => a - b);
 	return Math.max(low - position, 0, position - high);
 }
@@ -8181,7 +8183,7 @@ const getScaleBandwidth = (scale) => {
 	return s && "bandwidth" in s ? s?.bandwidth() ?? 0 : 0;
 };
 const DefaultLabelComponent = ({ textProps, x, y, label, formatter }) => {
-	return /* @__PURE__ */ jsx(Text, {
+	return /* @__PURE__ */ jsx(Text$1, {
 		...textProps,
 		textAnchor: "start",
 		x,
@@ -8190,7 +8192,7 @@ const DefaultLabelComponent = ({ textProps, x, y, label, formatter }) => {
 	});
 };
 const DefaultValueComponent = ({ textProps, x, y, value, formatter }) => {
-	return /* @__PURE__ */ jsx(Text, {
+	return /* @__PURE__ */ jsx(Text$1, {
 		...textProps,
 		textAnchor: "end",
 		x,
@@ -9468,7 +9470,7 @@ const HeatmapLegend = ({ steps: requestedSteps, variant = "swatches", lessLabel,
 		gap: "xs",
 		align: "center",
 		children: [
-			/* @__PURE__ */ jsx(Text$1, {
+			/* @__PURE__ */ jsx(Text, {
 				variant: "body-sm",
 				className: heatmap_chart_module_default["heatmap-chart__legend-label"],
 				style: labelStyle,
@@ -9490,7 +9492,7 @@ const HeatmapLegend = ({ steps: requestedSteps, variant = "swatches", lessLabel,
 					}, index);
 				})]
 			}),
-			/* @__PURE__ */ jsx(Text$1, {
+			/* @__PURE__ */ jsx(Text, {
 				variant: "body-sm",
 				className: heatmap_chart_module_default["heatmap-chart__legend-label"],
 				style: labelStyle,
@@ -11002,11 +11004,11 @@ const DeltaCell = ({ delta, hasPreviousValue: hasPrevious, deltaFormatter, label
 		render: /* @__PURE__ */ jsx("span", {}),
 		children: `${label} `
 	});
-	if (delta !== void 0) return /* @__PURE__ */ jsxs(Text$1, {
+	if (delta !== void 0) return /* @__PURE__ */ jsxs(Text, {
 		className: clsx(leaderboard_chart_module_default.deltaValue, leaderboard_chart_module_default[DELTA_TREND_CLASS[Math.sign(delta) + 1]]),
 		children: [name, deltaFormatter(delta)]
 	});
-	return /* @__PURE__ */ jsxs(Text$1, {
+	return /* @__PURE__ */ jsxs(Text, {
 		className: clsx(leaderboard_chart_module_default.deltaValue, leaderboard_chart_module_default.deltaPlaceholder, leaderboard_chart_module_default[DELTA_TREND_CLASS[1]]),
 		children: [
 			name,
@@ -11031,7 +11033,7 @@ function forwardCellClickToRowButton(event) {
 	if (event.target.closest("a, button")) return;
 	event.currentTarget.querySelector(":scope > button")?.click();
 }
-const BarLabel = ({ label, isInteractiveRow }) => /* @__PURE__ */ jsx(Fragment$1, { children: typeof label === "string" ? /* @__PURE__ */ jsx(Text$1, {
+const BarLabel = ({ label, isInteractiveRow }) => /* @__PURE__ */ jsx(Fragment$1, { children: typeof label === "string" ? /* @__PURE__ */ jsx(Text, {
 	className: leaderboard_chart_module_default.label,
 	title: isInteractiveRow ? label : void 0,
 	children: label
@@ -11361,7 +11363,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 						}), /* @__PURE__ */ jsxs("div", {
 							className: clsx(leaderboard_chart_module_default.valueContainer, { [leaderboard_chart_module_default.overlayLabel]: withOverlayLabel }),
 							children: [
-								isPrimaryVisible && /* @__PURE__ */ jsx(Text$1, { children: valueFormatter(entry.currentValue) }),
+								isPrimaryVisible && /* @__PURE__ */ jsx(Text, { children: valueFormatter(entry.currentValue) }),
 								showComparisonColumn && /* @__PURE__ */ jsx(DeltaCell, {
 									delta: hasDelta ? entry.delta : void 0,
 									hasPreviousValue: hasPreviousPeriodValue,
@@ -11370,7 +11372,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 								shownFigureColumns.map((column) => {
 									const figure = entry.figures?.[column.id];
 									const hasPreviousFigure = figure?.previousValue != null;
-									return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(Text$1, {
+									return /* @__PURE__ */ jsxs(Fragment, { children: [/* @__PURE__ */ jsx(Text, {
 										className: leaderboard_chart_module_default.figureValue,
 										children: figure && /* @__PURE__ */ jsxs(Fragment$1, { children: [/* @__PURE__ */ jsxs(VisuallyHidden, {
 											render: /* @__PURE__ */ jsx("span", {}),
@@ -11401,7 +11403,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 										onClick: entry.onClick,
 										"aria-label": entry.ariaLabel
 									}),
-									/* @__PURE__ */ jsx(Icon, {
+									/* @__PURE__ */ jsx(Icon$1, {
 										className: leaderboard_chart_module_default.chevron,
 										icon: chevronRight,
 										size: 24
@@ -11419,7 +11421,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 								className: clsx(leaderboard_chart_module_default.row, leaderboard_chart_module_default.interactiveRow),
 								onClick: entry.onClick,
 								"aria-label": entry.ariaLabel,
-								children: [rowCells, /* @__PURE__ */ jsx(Icon, {
+								children: [rowCells, /* @__PURE__ */ jsx(Icon$1, {
 									className: leaderboard_chart_module_default.chevron,
 									icon: chevronRight,
 									size: 24
@@ -12163,13 +12165,13 @@ const PieSemiCircleChartInternal = ({ data, chartId: providedChartId, width: pro
 								top: height,
 								left: width / 2,
 								mask: wipeMask,
-								children: [/* @__PURE__ */ jsxs(Group, { children: [/* @__PURE__ */ jsx(Text, {
+								children: [/* @__PURE__ */ jsxs(Group, { children: [/* @__PURE__ */ jsx(Text$1, {
 									textAnchor: "middle",
 									verticalAnchor: "start",
 									y: -40,
 									className: pie_semi_circle_chart_module_default.label,
 									children: label
-								}), /* @__PURE__ */ jsx(Text, {
+								}), /* @__PURE__ */ jsx(Text$1, {
 									textAnchor: "middle",
 									verticalAnchor: "start",
 									y: -20,
@@ -12365,7 +12367,7 @@ const DIRECTION_LABELS = {
 	down: "Decrease",
 	neutral: "No change"
 };
-const Icon$1 = ({ direction }) => {
+const Icon = ({ direction }) => {
 	if (direction === "neutral") return null;
 	const isUp = direction === "up";
 	return /* @__PURE__ */ jsx("svg", {
@@ -12396,7 +12398,7 @@ function TrendIndicator({ direction, value, className, style, showIcon = true })
 		className: clsx(standaloneScopeClass, trend_indicator_module_default["trend-indicator"], trend_indicator_module_default[`trend-indicator--${direction}`], className),
 		style,
 		"aria-label": ariaLabel,
-		children: [showIcon && /* @__PURE__ */ jsx(Icon$1, { direction }), /* @__PURE__ */ jsx("span", {
+		children: [showIcon && /* @__PURE__ */ jsx(Icon, { direction }), /* @__PURE__ */ jsx("span", {
 			className: trend_indicator_module_default["trend-indicator__value"],
 			children: value
 		})]

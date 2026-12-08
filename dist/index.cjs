@@ -8,12 +8,14 @@ var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 var __copyProps = (to, from, except, desc) => {
-	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-		key = keys[i];
-		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-			get: ((k) => from[k]).bind(null, key),
-			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-		});
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+			desc = __getOwnPropDesc(from, key);
+			__defProp(to, key, {
+				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+				enumerable: !desc || desc.enumerable
+			});
+		}
 	}
 	return to;
 };
@@ -25,33 +27,33 @@ let _automattic_number_formatters = require("@automattic/number-formatters");
 let _visx_xychart = require("@visx/xychart");
 let _wordpress_i18n = require("@wordpress/i18n");
 let clsx = require("clsx");
-clsx = __toESM(clsx, 1);
 let react = require("react");
-let date_fns = require("date-fns");
-let _date_fns_tz = require("@date-fns/tz");
-let _visx_text = require("@visx/text");
-let deepmerge = require("deepmerge");
-deepmerge = __toESM(deepmerge, 1);
 let _visx_vendor_d3_color = require("@visx/vendor/d3-color");
+let deepmerge = require("deepmerge");
 let react_jsx_runtime = require("react/jsx-runtime");
-let _visx_tooltip = require("@visx/tooltip");
-let _visx_scale = require("@visx/scale");
 let _visx_group = require("@visx/group");
 let _visx_legend = require("@visx/legend");
+let _visx_scale = require("@visx/scale");
 let _wordpress_ui = require("@wordpress/ui");
-let _wordpress_theme = require("@wordpress/theme");
 let react_dom = require("react-dom");
+let _wordpress_theme = require("@wordpress/theme");
+let _date_fns_tz = require("@date-fns/tz");
+let date_fns = require("date-fns");
+let _visx_text = require("@visx/text");
 let _visx_gradient = require("@visx/gradient");
 let _visx_curve = require("@visx/curve");
 let _visx_responsive = require("@visx/responsive");
 let _visx_annotation = require("@visx/annotation");
 let _visx_vendor_d3_array = require("@visx/vendor/d3-array");
 let _visx_pattern = require("@visx/pattern");
+let _visx_tooltip = require("@visx/tooltip");
 let react_google_charts = require("react-google-charts");
 let dompurify = require("dompurify");
-dompurify = __toESM(dompurify, 1);
 let _wordpress_icons = require("@wordpress/icons");
 let _visx_shape = require("@visx/shape");
+clsx = __toESM(clsx, 1);
+deepmerge = __toESM(deepmerge, 1);
+dompurify = __toESM(dompurify, 1);
 // src/charts/private/chart-instance-context/chart-instance-context.ts
 const ChartInstanceContext = (0, react.createContext)(null);
 // src/charts/private/chart-instance-context/use-chart-instance-context.ts
@@ -1133,7 +1135,7 @@ const legibleCandidatesFor = (rawBackground, labelColors) => {
 * @return The tracker.
 */
 const buildTracker = (pool, palette, usedHexes) => {
-	const nearest = new Float64Array(pool.length).fill(Infinity);
+	const nearest = new Float64Array(pool.length).fill(1e400);
 	for (let i = 0; i < pool.length; i++) {
 		if (usedHexes.has(pool[i].hex)) continue;
 		for (const color of palette) {
@@ -1171,9 +1173,9 @@ const updateTracker = (tracker, addedColor, usedHexes) => {
 */
 const pickNext = (tracker, usedHexes, anchorHue) => {
 	let farthestIndex = -1;
-	let farthestDistance = -Infinity;
+	let farthestDistance = -1e400;
 	let preferredIndex = -1;
-	let preferredRank = Infinity;
+	let preferredRank = 1e400;
 	for (let i = 0; i < tracker.pool.length; i++) {
 		if (usedHexes.has(tracker.pool[i].hex)) continue;
 		const distance = tracker.nearest[i];
@@ -3912,7 +3914,7 @@ const isIndexSamplingUnusable = (ticks, points, maxTicks, axis) => {
 	if (ticks.length < 2 || points.length < 2) return false;
 	const span = axis.last - axis.first;
 	if (!span) return false;
-	return ticks.slice(1).reduce((nearest, tick, index) => Math.min(nearest, tick.getTime() - ticks[index].getTime()), Infinity) < span / maxTicks * MIN_GAP_IN_LABELS || ticks.length < Math.min(maxTicks, points.length) / 3;
+	return ticks.slice(1).reduce((nearest, tick, index) => Math.min(nearest, tick.getTime() - ticks[index].getTime()), 1e400) < span / maxTicks * MIN_GAP_IN_LABELS || ticks.length < Math.min(maxTicks, points.length) / 3;
 };
 /**
 * Tick values for a continuous time axis, chosen from the points it draws.
@@ -4051,7 +4053,7 @@ function withResponsive(WrappedComponent, { waitForSize = true, derivesOwnHeight
 			else if (parentRef) parentRef.current = node;
 		}, [parentRef]);
 		const [containedHeight, setContainedHeight] = (0, react.useState)(null);
-		const availableWidth = parentWidth > 0 ? Math.min(parentWidth, width === void 0 ? maxWidth : Infinity) : width ?? 0;
+		const availableWidth = parentWidth > 0 ? Math.min(parentWidth, width === void 0 ? maxWidth : 1e400) : width ?? 0;
 		let boxWidth = availableWidth;
 		let boxHeight;
 		if (hasAspectRatio) {
@@ -4737,7 +4739,7 @@ function nearestByX(data, xAccessor, xScale, x) {
 		} : best;
 	}, {
 		index: -1,
-		distance: Infinity
+		distance: 1e400
 	});
 }
 /**
@@ -4977,8 +4979,8 @@ const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 	const yDomain = (0, react.useMemo)(() => {
 		const includeZero = options?.yScale?.zero === true && (0, _visx_scale.scaleCanBeZeroed)({ type: options.yScale.type ?? "linear" });
 		if (rescaleYOnVisibilityChange && !includeZero) return;
-		let min = Infinity;
-		let max = -Infinity;
+		let min = 1e400;
+		let max = -1e400;
 		for (const series of dataSorted) {
 			if (rescaleYOnVisibilityChange && !isSeriesVisible(series.label)) continue;
 			for (const point of series.data ?? []) {
@@ -4990,7 +4992,7 @@ const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 			}
 		}
 		if (includeZero) {
-			if (min === Infinity) return;
+			if (min === 1e400) return;
 			return max === 0 && min === 0 ? [0, 1] : [Math.min(0, min), Math.max(0, max)];
 		}
 		return min < max ? [min, max] : void 0;
@@ -5021,8 +5023,8 @@ const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 		preventTooltipScroll: tooltipPlacement === "below-axis"
 	});
 	const visibleReadingExtent = (0, react.useMemo)(() => {
-		let min = Infinity;
-		let max = -Infinity;
+		let min = 1e400;
+		let max = -1e400;
 		for (const series of dataSorted) {
 			if (!isSeriesVisible(series.label)) continue;
 			for (const point of series.data) {
@@ -5567,8 +5569,8 @@ const AreaChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 			}
 			return [negMin, posMax];
 		}
-		let max = -Infinity;
-		let min = Infinity;
+		let max = -1e400;
+		let min = 1e400;
 		for (const series of dataSorted) for (const point of series.data) {
 			const v = Number(point?.value);
 			if (!Number.isNaN(v)) {
@@ -5576,7 +5578,7 @@ const AreaChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 				if (v < min) min = v;
 			}
 		}
-		if (max === -Infinity) return void 0;
+		if (max === -1e400) return void 0;
 		return [Math.min(0, min), max];
 	}, [
 		dataSorted,
@@ -5948,8 +5950,8 @@ const isBarRendered = (point) => Number.isFinite(getBarValue(point));
 * @return Value domain, or null when visx should fit its own.
 */
 const getValueScaleDomain = (data, includeZero, isSeriesRendered, tickDecimals) => {
-	let min = Infinity;
-	let max = -Infinity;
+	let min = 1e400;
+	let max = -1e400;
 	for (const series of data) {
 		if (!isSeriesRendered(series)) continue;
 		for (const point of series.data) {
@@ -5959,7 +5961,7 @@ const getValueScaleDomain = (data, includeZero, isSeriesRendered, tickDecimals) 
 			max = Math.max(max, value);
 		}
 	}
-	if (min === Infinity) return [...EMPTY_DOMAIN];
+	if (min === 1e400) return [...EMPTY_DOMAIN];
 	let domain = null;
 	if (min === max) domain = min === 0 ? [...EMPTY_DOMAIN] : [Math.min(0, min), Math.max(0, max)];
 	else if (includeZero) domain = [Math.min(0, min), Math.max(0, max)];
@@ -6698,7 +6700,7 @@ const StackedBarSeries = ({ barClassName, opacity, slotKeys, slotKey, groupPaddi
 		groupPadding
 	]);
 	const { dataKey, xAccessor, yAccessor } = props;
-	const [domainStart, domainEnd] = (horizontal ? xScale : yScale)?.domain() ?? [-Infinity, Infinity];
+	const [domainStart, domainEnd] = (horizontal ? xScale : yScale)?.domain() ?? [-1e400, 1e400];
 	const domainMin = Math.min(Number(domainStart), Number(domainEnd));
 	const domainMax = Math.max(Number(domainStart), Number(domainEnd));
 	const clamp = (0, react.useCallback)((value) => Math.min(domainMax, Math.max(domainMin, value)), [domainMin, domainMax]);
@@ -7315,7 +7317,7 @@ function BandHighlight({ visible, horizontal, onChange }) {
 */
 function nearestBandIndex(data, accessor, scale, position) {
 	let nearest = -1;
-	let distance = Infinity;
+	let distance = 1e400;
 	data.forEach((datum, index) => {
 		const start = scale(accessor(datum));
 		if (start === void 0) return;
@@ -7336,7 +7338,7 @@ function nearestBandIndex(data, accessor, scale, position) {
 * @return 0 inside the segment, Infinity without one, otherwise the gap to its nearer end.
 */
 function distanceToSegment(segment, scale, position) {
-	if (!segment) return Infinity;
+	if (!segment) return 1e400;
 	const [low, high] = [segment.start, segment.end].map((value) => getValueScalePosition(scale, value)).sort((a, b) => a - b);
 	return Math.max(low - position, 0, position - high);
 }
