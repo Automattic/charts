@@ -13,6 +13,9 @@ This is an alpha version! The changes listed here are not final.
 - Build: Ship one file per module, so bundlers can leave out the charts a consumer does not import.
 - Leaderboard chart: Fold pinned rows into the overflow row, and fill the room they leave, when keeping them would leave no other row in view.
 
+### Fixed
+- Fix a line chart crash when the series change while a tooltip is open, and close a line or area chart's pointer tooltip when its series is replaced.
+
 ## [4.19.1] - 2026-12-07
 ### Fixed
 - Geo chart: Retry Google's chart loader script when it fails to download, including once the browser is back online or the tab is shown again, instead of showing the loading placeholder until the page is reloaded. [#55832]

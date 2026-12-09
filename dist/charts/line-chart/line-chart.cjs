@@ -326,6 +326,7 @@ const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 	const tooltipRenderGlyph = (0, react.useMemo)(() => {
 		return (props) => {
 			const seriesIndex = dataSorted.findIndex((series) => series.label === props.key || series.data.includes(props.datum));
+			if (seriesIndex === -1) return null;
 			const seriesData = dataSorted[seriesIndex];
 			const { color, glyph: themeGlyph } = getElementStyles({
 				data: seriesData,

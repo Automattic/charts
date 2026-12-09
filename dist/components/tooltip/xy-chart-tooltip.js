@@ -47,14 +47,14 @@ const XYChartTooltip = ({ renderTooltip, selectedIndex, tooltipRef, keyboardFocu
 	}, []);
 	const chartId = useContext(ChartInstanceContext)?.chartId;
 	const { getHiddenSeries } = useGlobalChartsContext();
-	const hiddenSeriesKey = chartId ? JSON.stringify([...getHiddenSeries(chartId)].sort()) : void 0;
-	const lastHiddenSeriesKey = useRef(hiddenSeriesKey);
+	const shownSeriesKey = `${chartId ? JSON.stringify([...getHiddenSeries(chartId)].sort()) : void 0}|${useMemo(() => JSON.stringify(series.map(({ label }) => label)), [series])}`;
+	const lastShownSeriesKey = useRef(shownSeriesKey);
 	useEffect(() => {
-		const changed = lastHiddenSeriesKey.current !== hiddenSeriesKey;
-		lastHiddenSeriesKey.current = hiddenSeriesKey;
+		const changed = lastShownSeriesKey.current !== shownSeriesKey;
+		lastShownSeriesKey.current = shownSeriesKey;
 		if (changed && selectedIndex === void 0) closeTooltipNow();
 	}, [
-		hiddenSeriesKey,
+		shownSeriesKey,
 		selectedIndex,
 		closeTooltipNow
 	]);
