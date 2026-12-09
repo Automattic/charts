@@ -1,0 +1,1 @@
+{"version":3,"file":"constants.js","names":[],"sources":["../../../src/charts/bar-chart/constants.ts"],"sourcesContent":["/** The `key` a stacked layout draws its comparison total under, and hands to its callbacks. */\nexport const COMPARISON_TOTAL_KEY = 'a8c-charts-comparison-total';\n"],"mappings":";;AACA,MAAa,uBAAuB"}

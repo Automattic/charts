@@ -1,0 +1,2 @@
+import PieChartResponsive, { PieChartProps, PieChartRenderTooltipParams, PieChartUnresponsive as PieChart } from "./pie-chart.cjs";
+export { PieChartResponsive as PieChart, type PieChartProps, type PieChartRenderTooltipParams, PieChart as PieChartUnresponsive };

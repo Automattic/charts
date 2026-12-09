@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 This is an alpha version! The changes listed here are not final.
 
 ### Changed
+- Build: Ship one file per module, so bundlers can leave out the charts a consumer does not import.
 - Leaderboard chart: Fold pinned rows into the overflow row, and fill the room they leave, when keeping them would leave no other row in view.
 
 ## [4.19.1] - 2026-12-07

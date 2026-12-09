@@ -1,0 +1,23 @@
+import "../../components/legend/index.cjs";
+import { Legend } from "../../components/legend/legend.cjs";
+import "../private/chart-instance-context/index.cjs";
+import { ChartInstanceRef } from "../private/chart-instance-context/chart-instance-context.cjs";
+import "./private/index.cjs";
+import { LineChartProps } from "./types.cjs";
+import { Optional } from "../../types.cjs";
+import { ResponsiveConfig } from "../private/with-responsive/with-responsive.cjs";
+import "../../visx/types.cjs";
+import LineChartAnnotationsOverlay from "./private/line-chart-annotations-overlay.cjs";
+import LineChartAnnotation from "./private/line-chart-annotation.cjs";
+import "../private/with-responsive/index.cjs";
+type LineChartAnnotationComponents = {
+  AnnotationsOverlay: typeof LineChartAnnotationsOverlay;
+  Annotation: typeof LineChartAnnotation;
+  Legend: typeof Legend;
+};
+type LineChartBaseProps = Optional<LineChartProps, 'width' | 'height' | 'size'>;
+type LineChartComponent = React.ForwardRefExoticComponent<LineChartBaseProps & React.RefAttributes<ChartInstanceRef>> & LineChartAnnotationComponents;
+type LineChartResponsiveComponent = React.ForwardRefExoticComponent<LineChartBaseProps & ResponsiveConfig & React.RefAttributes<ChartInstanceRef>> & LineChartAnnotationComponents;
+declare const LineChart: LineChartComponent;
+declare const LineChartResponsive: LineChartResponsiveComponent;
+export { LineChart as LineChartUnresponsive, LineChartResponsive as default };

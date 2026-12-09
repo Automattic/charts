@@ -1,0 +1,1 @@
+{"version":3,"file":"constants.cjs","names":[],"sources":["../src/constants.ts"],"sourcesContent":["/** How much of a series shows while `emphasizedSeries` brings another one out. */\nexport const DIMMED_SERIES_OPACITY = 0.25;\n"],"mappings":";;AACA,MAAa,wBAAwB"}
