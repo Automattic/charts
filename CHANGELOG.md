@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.19.3-alpha] - unreleased
+
+This is an alpha version! The changes listed here are not final.
+
+### Changed
+- Update package dependencies.
+
 ## [4.19.2] - 2026-12-10
 ### Changed
 - Build: Ship one file per module, so bundlers can leave out the charts a consumer does not import. [#55934]
@@ -1289,6 +1296,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed lints following ESLint rule changes for TS [#40584]
 - Fixing a bug in Chart storybook data. [#40640]
 
+[4.19.3-alpha]: https://github.com/Automattic/charts/compare/v4.19.2...v4.19.3-alpha
 [4.19.2]: https://github.com/Automattic/charts/compare/v4.19.1...v4.19.2
 [4.19.1]: https://github.com/Automattic/charts/compare/v4.19.0...v4.19.1
 [4.19.0]: https://github.com/Automattic/charts/compare/v4.18.0...v4.19.0
