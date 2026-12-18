@@ -913,9 +913,12 @@
   text-align: center;
 }
 
+.a8ccharts-GovfoW-figureValue, .a8ccharts-GovfoW-figureHeading {
+  margin-inline-start: var(--wpds-dimension-gap-md, 12px);
+}
+
 .a8ccharts-GovfoW-figureValue {
   font-variant-numeric: tabular-nums;
-  margin-inline-start: var(--wpds-dimension-gap-md, 12px);
 }
 
 .a8ccharts-GovfoW-overlayLabel {
@@ -937,6 +940,29 @@
   display: flex;
   position: absolute;
   inset: 0;
+}
+
+.a8ccharts-GovfoW-headings {
+  color: var(--a8c-charts-color-label-secondary);
+  white-space: nowrap;
+}
+
+.a8ccharts-GovfoW-headings--overlay .a8ccharts-GovfoW-headingLabel {
+  padding-inline-start: var(--a8c-charts-dimension-leaderboard-label-inset);
+}
+
+.a8ccharts-GovfoW-headings--comparison .a8ccharts-GovfoW-heading {
+  grid-column: span 2;
+}
+
+.a8ccharts-GovfoW-headingLabel {
+  text-overflow: ellipsis;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.a8ccharts-GovfoW-heading {
+  justify-self: end;
 }
 
 .a8ccharts-GovfoW-rowItem {

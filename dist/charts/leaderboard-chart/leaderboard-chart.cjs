@@ -183,6 +183,7 @@ const BarWithLabel = ({ entry, withComparison, withOverlayLabel, primaryColor, s
 * @param props.valueFormatter   - Custom formatter for values
 * @param props.deltaFormatter   - Custom formatter for delta values
 * @param props.figureColumns    - Columns of further figures, drawn after the value
+* @param props.headings         - Column headings, drawn as the first row of the grid
 * @param props.loading          - Whether the chart is in loading state
 * @param props.fitRows          - Whether to show only the rows that fit the chart's height
 * @param props.getOverflowEntry - Builds the row standing in for the rows `fitRows` hides
@@ -197,7 +198,7 @@ const BarWithLabel = ({ entry, withComparison, withOverlayLabel, primaryColor, s
 * @param props.ariaLabel        - Accessible name for the list, defaulting to "Leaderboard chart"
 * @return JSX element representing the leaderboard chart
 */
-const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propWidth, height: propHeight, withComparison = false, withOverlayLabel = false, negativeBars = "diverge", primaryColor, secondaryColor, valueFormatter = defaultValueFormatter, deltaFormatter = defaultDeltaFormatter, figureColumns, animation, loading = false, fitRows = false, getOverflowEntry, showLegend = false, legend = {}, legendLabels, gap = "md", ariaLabel, className, style, children }) => {
+const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propWidth, height: propHeight, withComparison = false, withOverlayLabel = false, negativeBars = "diverge", primaryColor, secondaryColor, valueFormatter = defaultValueFormatter, deltaFormatter = defaultDeltaFormatter, figureColumns, headings, animation, loading = false, fitRows = false, getOverflowEntry, showLegend = false, legend = {}, legendLabels, gap = "md", ariaLabel, className, style, children }) => {
 	const legendInteractive = legend.interactive ?? false;
 	const legendPosition = legend.position ?? "bottom";
 	const chartId = require_use_chart_id.useChartId(providedChartId);
@@ -413,13 +414,37 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 				}), allSeriesHidden ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
 					className: require_leaderboard_chart_module.emptyState,
 					children: require_get_all_hidden_message.getAllHiddenMessage(legendInteractive, "series")
-				}) : /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {
+				}) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
 					role: "list",
 					"aria-label": ariaLabel ?? (0, _wordpress_i18n.__)("Leaderboard chart", "jetpack-charts"),
 					"data-leaderboard-grid": true,
 					className: (0, clsx.default)(require_leaderboard_chart_module.grid, { [require_leaderboard_chart_module["grid--comparison"]]: hasDeltaColumn }),
 					style: shownFigureColumns.length > 0 ? { gridTemplateColumns: `minmax(0, 1fr) repeat(${valueTracks}, auto)` } : void 0,
-					children: rowSequence.map((rowIndex) => {
+					children: [headings && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						"aria-hidden": "true",
+						"data-leaderboard-headings": true,
+						className: (0, clsx.default)(require_leaderboard_chart_module.row, require_leaderboard_chart_module.headings, {
+							[require_leaderboard_chart_module["headings--overlay"]]: withOverlayLabel,
+							[require_leaderboard_chart_module["headings--comparison"]]: hasDeltaColumn
+						}),
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.Text, {
+								variant: "heading-sm",
+								className: require_leaderboard_chart_module.headingLabel,
+								children: headings.label
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.Text, {
+								variant: "heading-sm",
+								className: require_leaderboard_chart_module.heading,
+								children: headings.value
+							}),
+							shownFigureColumns.map((column) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_ui.Text, {
+								variant: "heading-sm",
+								className: (0, clsx.default)(require_leaderboard_chart_module.heading, require_leaderboard_chart_module.figureHeading),
+								children: column.label
+							}, column.id))
+						]
+					}), rowSequence.map((rowIndex) => {
 						const entry = resolvedData[rowIndex];
 						const isOverflowRow = rowIndex === rowSlots.length;
 						const slot = isOverflowRow ? OVERFLOW_ROW_SLOT : rowSlots[rowIndex];
@@ -521,7 +546,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 							className: require_leaderboard_chart_module.row,
 							children: rowCells
 						}, rowKey);
-					})
+					})]
 				})]
 			})
 		})
