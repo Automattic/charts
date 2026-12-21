@@ -5,13 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.20.0-alpha] - unreleased
-
-This is an alpha version! The changes listed here are not final.
-
+## [4.20.0] - 2026-12-21
 ### Added
-- Leaderboard: Add a `headings` prop that draws the column headings in the chart grid, so each lines up with its column.
-- Leaderboard: Add heading rows, which start a section whose bars scale against its own rows.
+- Leaderboard: Add a `headings` prop that draws the column headings in the chart grid, so each lines up with its column. [#56264]
+- Leaderboard: Add heading rows, which start a section whose bars scale against its own rows. [#56291]
 
 ## [4.19.5] - 2026-12-17
 ### Changed
@@ -1309,7 +1306,7 @@ This is an alpha version! The changes listed here are not final.
 - Fixed lints following ESLint rule changes for TS [#40584]
 - Fixing a bug in Chart storybook data. [#40640]
 
-[4.20.0-alpha]: https://github.com/Automattic/charts/compare/v4.19.5...v4.20.0-alpha
+[4.20.0]: https://github.com/Automattic/charts/compare/v4.19.5...v4.20.0
 [4.19.5]: https://github.com/Automattic/charts/compare/v4.19.4...v4.19.5
 [4.19.4]: https://github.com/Automattic/charts/compare/v4.19.3...v4.19.4
 [4.19.3]: https://github.com/Automattic/charts/compare/v4.19.2...v4.19.3
