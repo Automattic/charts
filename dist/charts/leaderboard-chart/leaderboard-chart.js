@@ -117,11 +117,22 @@ function forwardCellClickToRowButton(event) {
 	if (event.target.closest("a, button")) return;
 	event.currentTarget.querySelector(":scope > button")?.click();
 }
-const BarLabel = ({ label, isInteractiveRow }) => /* @__PURE__ */ jsx(Fragment$1, { children: typeof label === "string" ? /* @__PURE__ */ jsx(Text, {
-	className: leaderboard_chart_module_default.label,
-	title: isInteractiveRow ? label : void 0,
-	children: label
-}) : label });
+const headingProps = {
+	role: "heading",
+	"aria-level": 3
+};
+const BarLabel = ({ label, isInteractiveRow, isHeading = false }) => {
+	if (typeof label !== "string") return isHeading ? /* @__PURE__ */ jsx("div", {
+		...headingProps,
+		children: label
+	}) : /* @__PURE__ */ jsx(Fragment$1, { children: label });
+	return /* @__PURE__ */ jsx(Text, {
+		className: leaderboard_chart_module_default.label,
+		title: isInteractiveRow ? label : void 0,
+		...isHeading ? headingProps : void 0,
+		children: label
+	});
+};
 const Bar = ({ share, color, animation, divergingScale }) => {
 	const isNegative = share < 0;
 	const sideMax = divergingScale?.[isNegative ? "negative" : "positive"];
@@ -160,8 +171,9 @@ const BarWithLabel = ({ entry, withComparison, withOverlayLabel, primaryColor, s
 		className: clsx(leaderboard_chart_module_default.barWithLabelContainer, { [leaderboard_chart_module_default["is-overlay"]]: withOverlayLabel }),
 		children: [/* @__PURE__ */ jsx(BarLabel, {
 			label: entry.label,
-			isInteractiveRow: Boolean(entry.onClick)
-		}), bars]
+			isInteractiveRow: Boolean(entry.onClick),
+			isHeading: entry.heading
+		}), !entry.heading && bars]
 	});
 };
 /**
@@ -254,6 +266,17 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 	const pinnedIndices = useMemo(() => (data ?? []).flatMap((entry, index) => entry.pinned === "end" ? [index] : []), [data]);
 	const { contentRef, fittedCount, tailCount, needsOverflow, ordersRows, isMeasurable } = useFittedRowCount(fitRows && !allSeriesHidden, data?.length ?? 0, data, pinnedIndices, Boolean(getOverflowEntry));
 	const shouldFitRows = fitRows && isMeasurable;
+	const shownCount = useMemo(() => {
+		const pinned = new Set(pinnedIndices);
+		const leading = (data ?? []).filter((_, index) => !pinned.has(index));
+		let count = fittedCount;
+		while (count > 0 && count < leading.length && leading[count - 1].heading) count--;
+		return count;
+	}, [
+		data,
+		pinnedIndices,
+		fittedCount
+	]);
 	const rowSlots = useMemo(() => {
 		const pinned = new Set(pinnedIndices);
 		let leading = 0;
@@ -272,9 +295,9 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 	]);
 	const overflowEntry = useMemo(() => {
 		if (!shouldFitRows || !needsOverflow || !getOverflowEntry || !data) return;
-		const hidden = data.filter((_, index) => {
+		const hidden = data.filter((entry, index) => {
 			const slot = rowSlots[index];
-			return slot.position >= (slot.tail ? tailCount : fittedCount);
+			return !entry.heading && slot.position >= (slot.tail ? tailCount : shownCount);
 		});
 		return hidden.length > 0 ? getOverflowEntry(hidden) : void 0;
 	}, [
@@ -283,7 +306,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 		getOverflowEntry,
 		data,
 		rowSlots,
-		fittedCount,
+		shownCount,
 		tailCount
 	]);
 	const resolvedData = useMemo(() => resolveLeaderboardEntries(overflowEntry ? [...data ?? [], overflowEntry] : data ?? [], {
@@ -406,7 +429,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 			children: /* @__PURE__ */ jsxs("div", {
 				ref: contentRef,
 				className: clsx(leaderboard_chart_module_default.leaderboardChart__content, { [leaderboard_chart_module_default["leaderboardChart__content--fit"]]: shouldFitRows }),
-				children: [shouldFitRows && fittedCount + tailCount === 0 && !allSeriesHidden && /* @__PURE__ */ jsx("div", {
+				children: [shouldFitRows && shownCount + tailCount === 0 && !allSeriesHidden && /* @__PURE__ */ jsx("div", {
 					className: clsx(leaderboard_chart_module_default.emptyState, leaderboard_chart_module_default.fitEmptyState),
 					children: __("Not enough space to display data", "jetpack-charts")
 				}), allSeriesHidden ? /* @__PURE__ */ jsx("div", {
@@ -446,7 +469,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 						const entry = resolvedData[rowIndex];
 						const isOverflowRow = rowIndex === rowSlots.length;
 						const slot = isOverflowRow ? OVERFLOW_ROW_SLOT : rowSlots[rowIndex];
-						const isShown = !shouldFitRows || slot.position < (slot.tail ? tailCount : fittedCount);
+						const isShown = !shouldFitRows || slot.position < (slot.tail ? tailCount : shownCount);
 						const rowStyle = shouldFitRows ? {
 							...!isShown && { visibility: "hidden" },
 							...ordersRows && { order: isShown ? 0 : 1 }
@@ -541,7 +564,7 @@ const LeaderboardChartInternal = ({ data, chartId: providedChartId, width: propW
 							role: "listitem",
 							...rowMarker,
 							style: rowStyle,
-							className: leaderboard_chart_module_default.row,
+							className: clsx(leaderboard_chart_module_default.row, entry.heading && leaderboard_chart_module_default.headingRow),
 							children: rowCells
 						}, rowKey);
 					})]

@@ -11,6 +11,7 @@ This is an alpha version! The changes listed here are not final.
 
 ### Added
 - Leaderboard: Add a `headings` prop that draws the column headings in the chart grid, so each lines up with its column.
+- Leaderboard: Add heading rows, which start a section whose bars scale against its own rows.
 
 ## [4.19.5] - 2026-12-17
 ### Changed

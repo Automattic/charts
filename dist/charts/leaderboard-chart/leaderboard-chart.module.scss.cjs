@@ -19,6 +19,7 @@ var leaderboard_chart_module_default = {
 	"grid--comparison": "a8ccharts-GovfoW-grid--comparison",
 	"heading": "a8ccharts-GovfoW-heading",
 	"headingLabel": "a8ccharts-GovfoW-headingLabel",
+	"headingRow": "a8ccharts-GovfoW-headingRow",
 	"headings": "a8ccharts-GovfoW-headings",
 	"headings--comparison": "a8ccharts-GovfoW-headings--comparison",
 	"headings--overlay": "a8ccharts-GovfoW-headings--overlay",

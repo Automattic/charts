@@ -18,13 +18,20 @@ const toDelta = (currentValue, previousValue) => {
 function resolveLeaderboardEntries(data, { includePrevious, clampNegative = false, scaledCount = data.length }) {
 	const magnitude = clampNegative ? (value) => Math.max(value, 0) : Math.abs;
 	const clamp = (share) => clampNegative ? Math.max(share, 0) : share;
-	const max = data.slice(0, scaledCount).reduce((largest, { currentValue, previousValue }) => {
+	const sectionOf = [];
+	const maxes = [0];
+	data.forEach(({ currentValue, previousValue, heading }, index) => {
+		if (heading && index > 0) maxes.push(0);
+		const section = maxes.length - 1;
+		sectionOf.push(section);
+		if (heading || index >= scaledCount) return;
 		const previous = includePrevious && previousValue != null ? magnitude(previousValue) : 0;
-		return Math.max(largest, magnitude(currentValue), previous);
-	}, 0);
+		maxes[section] = Math.max(maxes[section], magnitude(currentValue), previous);
+	});
 	return data.map((entry, index) => {
 		const share = (value) => {
-			const derived = toShare(value, max);
+			if (entry.heading) return 0;
+			const derived = toShare(value, maxes[sectionOf[index]]);
 			return index < scaledCount ? derived : Math.max(-100, Math.min(100, derived));
 		};
 		const passedOrDerivedPrevious = entry.previousShare ?? (entry.previousValue != null ? share(entry.previousValue) : void 0);
