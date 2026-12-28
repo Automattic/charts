@@ -21,7 +21,6 @@ const toSeed = (value) => {
 const TooltipTheme = ({ children }) => {
 	const scopeElement = require_use_chart_scope_element.useChartScopeElement();
 	const color = (0, react.useMemo)(() => ({ background: toSeed(require_resolve_css_var.resolveCssVariable(TOOLTIP_SURFACE, scopeElement)) }), [scopeElement]);
-	if (!_wordpress_theme.ThemeProvider) return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(react_jsx_runtime.Fragment, { children });
 	return /* @__PURE__ */ (0, react_jsx_runtime.jsx)(_wordpress_theme.ThemeProvider, {
 		color,
 		children
