@@ -5,9 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.20.2-alpha] - unreleased
+## [4.21.0-alpha] - unreleased
 
 This is an alpha version! The changes listed here are not final.
+
+### Added
+- Bar and line charts: Add a `cutoffDate` prop that shades the plot before a date and draws a line at it.
 
 ### Removed
 - Remove obsolete guards and fallbacks.
@@ -1317,7 +1320,7 @@ This is an alpha version! The changes listed here are not final.
 - Fixed lints following ESLint rule changes for TS [#40584]
 - Fixing a bug in Chart storybook data. [#40640]
 
-[4.20.2-alpha]: https://github.com/Automattic/charts/compare/v4.20.1...v4.20.2-alpha
+[4.21.0-alpha]: https://github.com/Automattic/charts/compare/v4.20.1...v4.21.0-alpha
 [4.20.1]: https://github.com/Automattic/charts/compare/v4.20.0...v4.20.1
 [4.20.0]: https://github.com/Automattic/charts/compare/v4.19.5...v4.20.0
 [4.19.5]: https://github.com/Automattic/charts/compare/v4.19.4...v4.19.5

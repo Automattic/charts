@@ -1,4 +1,4 @@
-import { BarChartLayout, BaseChartProps, CompactWhenShortProps, DataPointDate, SeriesChartLegendConfig, SeriesData, SeriesEmphasisProps, SeriesVisibilityProps } from "../../types.cjs";
+import { BarChartLayout, BaseChartProps, CompactWhenShortProps, DataPointDate, DateCutoffProps, SeriesChartLegendConfig, SeriesData, SeriesEmphasisProps, SeriesVisibilityProps } from "../../types.cjs";
 import { RenderTooltipParams } from "../../visx/types.cjs";
 import { CSSProperties, ReactNode } from "react";
 export type BandHighlightSelection = {
@@ -10,7 +10,7 @@ export type BandHighlightSelection = {
   width: number;
   height: number;
 };
-export interface BarChartProps extends BaseChartProps<SeriesData[]>, SeriesVisibilityProps, SeriesEmphasisProps, CompactWhenShortProps {
+export interface BarChartProps extends BaseChartProps<SeriesData[]>, SeriesVisibilityProps, SeriesEmphasisProps, CompactWhenShortProps, DateCutoffProps {
   /**
    * Legend configuration. Supports `collapseGroups` on top of the shared options.
    */

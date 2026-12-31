@@ -1,4 +1,4 @@
-import { AnnotationStyles, BaseChartProps, BucketInfo, CompactWhenShortProps, DataPointDate, SeriesChartLegendConfig, SeriesData, SeriesVisibilityProps } from "../../types.js";
+import { AnnotationStyles, BaseChartProps, BucketInfo, CompactWhenShortProps, DataPointDate, DateCutoffProps, SeriesChartLegendConfig, SeriesData, SeriesVisibilityProps } from "../../types.js";
 import { CrosshairStyle, RenderTooltipParams } from "../../visx/types.js";
 import { GlyphProps } from "@visx/xychart";
 import { CSSProperties, ReactNode, SVGProps } from "react";
@@ -23,7 +23,7 @@ export type RenderLineGlyphProps<Datum extends object> = GlyphProps<Datum> & {
   glyphStyle?: SVGProps<SVGCircleElement>;
   position?: 'start' | 'end';
 };
-export interface LineChartProps extends BaseChartProps<SeriesData[]>, SeriesVisibilityProps, CompactWhenShortProps {
+export interface LineChartProps extends BaseChartProps<SeriesData[]>, SeriesVisibilityProps, CompactWhenShortProps, DateCutoffProps {
   /**
    * Legend configuration. Supports `collapseGroups` on top of the shared options.
    */

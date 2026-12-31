@@ -21,6 +21,7 @@ import { warnOnce } from "../../utils/warn-once.js";
 import { useChartChildren } from "../private/chart-composition/use-chart-children.js";
 import { ChartInstanceContext } from "../private/chart-instance-context/chart-instance-context.js";
 import { ChartLayout } from "../private/chart-layout/chart-layout.js";
+import { DateCutoff } from "../private/date-cutoff/date-cutoff.js";
 import { formatReading, isInvalidReading } from "../private/readings.js";
 import { useSeriesEmphasis } from "../private/series-emphasis.js";
 import { getAllHiddenMessage } from "../private/svg-empty-state/get-all-hidden-message.js";
@@ -58,7 +59,7 @@ const renderTooltipRow = (label, value) => /* @__PURE__ */ jsx("div", {
 	children: sprintf(__("%1$s: %2$s", "jetpack-charts"), label, value)
 });
 const BarChartInternal = (props) => {
-	const { data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = false, showLegend = false, legend = {}, gridVisibility: gridVisibilityProp, renderTooltip, tooltipPlacement, tooltipAnchorTop, tooltipStyle, barClassName, options = {}, orientation = "vertical", layout = "grouped", withPatterns = false, showZeroValues = false, withBandHighlight = false, onBandHighlightChange, defaultHiddenSeries, emphasizedSeries, animation, children, gap = "md", compactWhenShort = false, onPointerDown, onPointerUp, onDatumActivate } = props;
+	const { data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = false, showLegend = false, legend = {}, gridVisibility: gridVisibilityProp, renderTooltip, tooltipPlacement, tooltipAnchorTop, tooltipStyle, barClassName, options = {}, orientation = "vertical", layout = "grouped", withPatterns = false, showZeroValues = false, withBandHighlight = false, onBandHighlightChange, defaultHiddenSeries, emphasizedSeries, cutoffDate, animation, children, gap = "md", compactWhenShort = false, onPointerDown, onPointerUp, onDatumActivate } = props;
 	const drawsEmphasis = "emphasizedSeries" in props;
 	if (layout === "stacked" && showZeroValues) warnOnce("bar-chart-stacked-zero-values", "BarChart: showZeroValues has no effect in a stacked layout.");
 	const valueScaleOptions = orientation === "horizontal" ? options.xScale : options.yScale;
@@ -115,6 +116,7 @@ const BarChartInternal = (props) => {
 	const primaryEntries = useMemo(() => seriesWithVisibility.filter(({ isVisible, series }) => isVisible && series.options?.type !== "comparison"), [seriesWithVisibility]);
 	const barSlots = useBarSlots(layout, seriesWithVisibility);
 	const allSeriesHidden = barSlots?.kind === "stacked" ? barSlots.entries.length === 0 : seriesWithVisibility.every(({ isVisible }) => !isVisible);
+	const cutoff = horizontal || allSeriesHidden ? void 0 : cutoffDate;
 	const hasComparisonTotal = !!barSlots?.slotKeys.includes(COMPARISON_SLOT);
 	const legendOptions = useMemo(() => ({
 		collapseGroups: legendCollapseGroups,
@@ -491,6 +493,10 @@ const BarChartInternal = (props) => {
 							horizontal,
 							pointerEventsDataKey: "nearest",
 							children: [
+								cutoff && /* @__PURE__ */ jsx(DateCutoff, {
+									date: cutoff,
+									layer: "shade"
+								}),
 								withTooltips && (withBandHighlight || onBandHighlightChange) && /* @__PURE__ */ jsx(BandHighlight, {
 									visible: withBandHighlight,
 									horizontal,
@@ -543,6 +549,10 @@ const BarChartInternal = (props) => {
 									horizontal,
 									xAccessor: chartOptions.accessors.xAccessor,
 									yAccessor: chartOptions.accessors.yAccessor
+								}),
+								cutoff && /* @__PURE__ */ jsx(DateCutoff, {
+									date: cutoff,
+									layer: "line"
 								}),
 								(withTooltips || onPointerDown || onPointerUp) && /* @__PURE__ */ jsx(BandTooltip, {
 									keys: barSlots?.keys ?? primaryKeys,

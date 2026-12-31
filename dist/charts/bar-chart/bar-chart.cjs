@@ -22,6 +22,7 @@ const require_warn_once = require("../../utils/warn-once.cjs");
 const require_use_chart_children = require("../private/chart-composition/use-chart-children.cjs");
 const require_chart_instance_context = require("../private/chart-instance-context/chart-instance-context.cjs");
 const require_chart_layout = require("../private/chart-layout/chart-layout.cjs");
+const require_date_cutoff = require("../private/date-cutoff/date-cutoff.cjs");
 const require_readings = require("../private/readings.cjs");
 const require_series_emphasis = require("../private/series-emphasis.cjs");
 const require_get_all_hidden_message = require("../private/svg-empty-state/get-all-hidden-message.cjs");
@@ -60,7 +61,7 @@ const renderTooltipRow = (label, value) => /* @__PURE__ */ (0, react_jsx_runtime
 	children: (0, _wordpress_i18n.sprintf)((0, _wordpress_i18n.__)("%1$s: %2$s", "jetpack-charts"), label, value)
 });
 const BarChartInternal = (props) => {
-	const { data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = false, showLegend = false, legend = {}, gridVisibility: gridVisibilityProp, renderTooltip, tooltipPlacement, tooltipAnchorTop, tooltipStyle, barClassName, options = {}, orientation = "vertical", layout = "grouped", withPatterns = false, showZeroValues = false, withBandHighlight = false, onBandHighlightChange, defaultHiddenSeries, emphasizedSeries, animation, children, gap = "md", compactWhenShort = false, onPointerDown, onPointerUp, onDatumActivate } = props;
+	const { data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = false, showLegend = false, legend = {}, gridVisibility: gridVisibilityProp, renderTooltip, tooltipPlacement, tooltipAnchorTop, tooltipStyle, barClassName, options = {}, orientation = "vertical", layout = "grouped", withPatterns = false, showZeroValues = false, withBandHighlight = false, onBandHighlightChange, defaultHiddenSeries, emphasizedSeries, cutoffDate, animation, children, gap = "md", compactWhenShort = false, onPointerDown, onPointerUp, onDatumActivate } = props;
 	const drawsEmphasis = "emphasizedSeries" in props;
 	if (layout === "stacked" && showZeroValues) require_warn_once.warnOnce("bar-chart-stacked-zero-values", "BarChart: showZeroValues has no effect in a stacked layout.");
 	const valueScaleOptions = orientation === "horizontal" ? options.xScale : options.yScale;
@@ -117,6 +118,7 @@ const BarChartInternal = (props) => {
 	const primaryEntries = (0, react.useMemo)(() => seriesWithVisibility.filter(({ isVisible, series }) => isVisible && series.options?.type !== "comparison"), [seriesWithVisibility]);
 	const barSlots = require_use_bar_slots.useBarSlots(layout, seriesWithVisibility);
 	const allSeriesHidden = barSlots?.kind === "stacked" ? barSlots.entries.length === 0 : seriesWithVisibility.every(({ isVisible }) => !isVisible);
+	const cutoff = horizontal || allSeriesHidden ? void 0 : cutoffDate;
 	const hasComparisonTotal = !!barSlots?.slotKeys.includes(require_overlap_bars.COMPARISON_SLOT);
 	const legendOptions = (0, react.useMemo)(() => ({
 		collapseGroups: legendCollapseGroups,
@@ -493,6 +495,10 @@ const BarChartInternal = (props) => {
 							horizontal,
 							pointerEventsDataKey: "nearest",
 							children: [
+								cutoff && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_date_cutoff.DateCutoff, {
+									date: cutoff,
+									layer: "shade"
+								}),
 								withTooltips && (withBandHighlight || onBandHighlightChange) && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_band_highlight.BandHighlight, {
 									visible: withBandHighlight,
 									horizontal,
@@ -545,6 +551,10 @@ const BarChartInternal = (props) => {
 									horizontal,
 									xAccessor: chartOptions.accessors.xAccessor,
 									yAccessor: chartOptions.accessors.yAccessor
+								}),
+								cutoff && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_date_cutoff.DateCutoff, {
+									date: cutoff,
+									layer: "line"
 								}),
 								(withTooltips || onPointerDown || onPointerUp) && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_band_tooltip.BandTooltip, {
 									keys: barSlots?.keys ?? primaryKeys,

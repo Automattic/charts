@@ -145,6 +145,17 @@
 .a8ccharts-fpNVAq-chart-layout__content svg:not(.visx-tooltip svg) {
   display: block;
 }
+.a8ccharts-S8Oyqq-date-cutoff__shade {
+  fill: var(--a8c-charts-color-surface-secondary, #f4f4f4);
+  pointer-events: none;
+}
+
+.a8ccharts-S8Oyqq-date-cutoff__line {
+  stroke: var(--a8c-charts-color-label-secondary, #707070);
+  stroke-dasharray: 4 4;
+  stroke-width: 1px;
+  pointer-events: none;
+}
 .a8ccharts-w3qxlG-center {
   width: 100%;
   height: 100%;

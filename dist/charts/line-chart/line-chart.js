@@ -26,6 +26,7 @@ import { createDateFormatter } from "../../utils/date-formatting.js";
 import { useChartChildren } from "../private/chart-composition/use-chart-children.js";
 import { ChartInstanceContext } from "../private/chart-instance-context/chart-instance-context.js";
 import { ChartLayout } from "../private/chart-layout/chart-layout.js";
+import { DateCutoff } from "../private/date-cutoff/date-cutoff.js";
 import { DefaultGlyph } from "../private/default-glyph/default-glyph.js";
 import { formatReading, isInvalidReading, isReading } from "../private/readings.js";
 import { getAllHiddenMessage } from "../private/svg-empty-state/get-all-hidden-message.js";
@@ -146,7 +147,7 @@ const LineChartScalesRef = ({ chartRef, width, height, margin }) => {
 	]);
 	return null;
 };
-const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = true, withTooltipCrosshairs, showLegend = false, legend = {}, renderGlyph = defaultRenderGlyph, glyphStyle = {}, withLegendGlyph = false, withGradientFill = false, smoothing = true, curveType, renderTooltip = renderDefaultTooltip, tooltipPlacement, tooltipStyle, withStartGlyphs = false, withEndGlyphs = false, animation, options = {}, onPointerDown = void 0, onPointerUp = void 0, onPointerMove = void 0, onPointerOut = void 0, onDatumActivate = void 0, zoomable = false, rescaleYOnVisibilityChange = true, defaultHiddenSeries, children, gridVisibility, gap = "md", compactWhenShort = false }, ref) => {
+const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = true, withTooltipCrosshairs, showLegend = false, legend = {}, renderGlyph = defaultRenderGlyph, glyphStyle = {}, withLegendGlyph = false, withGradientFill = false, smoothing = true, curveType, renderTooltip = renderDefaultTooltip, tooltipPlacement, tooltipStyle, withStartGlyphs = false, withEndGlyphs = false, animation, options = {}, onPointerDown = void 0, onPointerUp = void 0, onPointerMove = void 0, onPointerOut = void 0, onDatumActivate = void 0, zoomable = false, rescaleYOnVisibilityChange = true, defaultHiddenSeries, children, gridVisibility, gap = "md", compactWhenShort = false, cutoffDate }, ref) => {
 	const legendInteractive = legend.interactive ?? false;
 	const legendCollapseGroups = legend.collapseGroups ?? false;
 	const legendComparisonItem = legend.comparisonItem ?? false;
@@ -200,6 +201,7 @@ const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 	const allSeriesHidden = useMemo(() => {
 		return seriesWithVisibility.every(({ isVisible }) => !isVisible);
 	}, [seriesWithVisibility]);
+	const cutoff = allSeriesHidden ? void 0 : cutoffDate;
 	const yDomain = useMemo(() => {
 		const includeZero = options?.yScale?.zero === true && scaleCanBeZeroed({ type: options.yScale.type ?? "linear" });
 		if (rescaleYOnVisibilityChange && !includeZero) return;
@@ -457,6 +459,10 @@ const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 							onPointerOut,
 							children: [
 								/* @__PURE__ */ jsx(NearestPointerEvents, { ...zoom.handlers }),
+								cutoff && /* @__PURE__ */ jsx(DateCutoff, {
+									date: cutoff,
+									layer: "shade"
+								}),
 								/* @__PURE__ */ jsx(TickDecimals, {
 									axis: "y",
 									numTicks: chartOptions.axis.y.numTicks,
@@ -537,6 +543,10 @@ const LineChartInternal = forwardRef(({ data, ariaLabel, chartId: providedChartI
 											})
 										] }, seriesData?.label || index);
 									})
+								}),
+								cutoff && /* @__PURE__ */ jsx(DateCutoff, {
+									date: cutoff,
+									layer: "line"
 								}),
 								withTooltips && /* @__PURE__ */ jsx(XYChartTooltip, {
 									detectBounds: true,

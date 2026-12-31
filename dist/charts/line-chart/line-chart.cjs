@@ -27,6 +27,7 @@ const require_date_formatting = require("../../utils/date-formatting.cjs");
 const require_use_chart_children = require("../private/chart-composition/use-chart-children.cjs");
 const require_chart_instance_context = require("../private/chart-instance-context/chart-instance-context.cjs");
 const require_chart_layout = require("../private/chart-layout/chart-layout.cjs");
+const require_date_cutoff = require("../private/date-cutoff/date-cutoff.cjs");
 const require_default_glyph = require("../private/default-glyph/default-glyph.cjs");
 const require_readings = require("../private/readings.cjs");
 const require_get_all_hidden_message = require("../private/svg-empty-state/get-all-hidden-message.cjs");
@@ -148,7 +149,7 @@ const LineChartScalesRef = ({ chartRef, width, height, margin }) => {
 	]);
 	return null;
 };
-const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = true, withTooltipCrosshairs, showLegend = false, legend = {}, renderGlyph = defaultRenderGlyph, glyphStyle = {}, withLegendGlyph = false, withGradientFill = false, smoothing = true, curveType, renderTooltip = renderDefaultTooltip, tooltipPlacement, tooltipStyle, withStartGlyphs = false, withEndGlyphs = false, animation, options = {}, onPointerDown = void 0, onPointerUp = void 0, onPointerMove = void 0, onPointerOut = void 0, onDatumActivate = void 0, zoomable = false, rescaleYOnVisibilityChange = true, defaultHiddenSeries, children, gridVisibility, gap = "md", compactWhenShort = false }, ref) => {
+const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: providedChartId, width, height, className, margin, withTooltips = true, withTooltipCrosshairs, showLegend = false, legend = {}, renderGlyph = defaultRenderGlyph, glyphStyle = {}, withLegendGlyph = false, withGradientFill = false, smoothing = true, curveType, renderTooltip = renderDefaultTooltip, tooltipPlacement, tooltipStyle, withStartGlyphs = false, withEndGlyphs = false, animation, options = {}, onPointerDown = void 0, onPointerUp = void 0, onPointerMove = void 0, onPointerOut = void 0, onDatumActivate = void 0, zoomable = false, rescaleYOnVisibilityChange = true, defaultHiddenSeries, children, gridVisibility, gap = "md", compactWhenShort = false, cutoffDate }, ref) => {
 	const legendInteractive = legend.interactive ?? false;
 	const legendCollapseGroups = legend.collapseGroups ?? false;
 	const legendComparisonItem = legend.comparisonItem ?? false;
@@ -202,6 +203,7 @@ const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 	const allSeriesHidden = (0, react.useMemo)(() => {
 		return seriesWithVisibility.every(({ isVisible }) => !isVisible);
 	}, [seriesWithVisibility]);
+	const cutoff = allSeriesHidden ? void 0 : cutoffDate;
 	const yDomain = (0, react.useMemo)(() => {
 		const includeZero = options?.yScale?.zero === true && (0, _visx_scale.scaleCanBeZeroed)({ type: options.yScale.type ?? "linear" });
 		if (rescaleYOnVisibilityChange && !includeZero) return;
@@ -459,6 +461,10 @@ const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 							onPointerOut,
 							children: [
 								/* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_nearest_pointer_events.NearestPointerEvents, { ...zoom.handlers }),
+								cutoff && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_date_cutoff.DateCutoff, {
+									date: cutoff,
+									layer: "shade"
+								}),
 								/* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_tick_decimals.TickDecimals, {
 									axis: "y",
 									numTicks: chartOptions.axis.y.numTicks,
@@ -539,6 +545,10 @@ const LineChartInternal = (0, react.forwardRef)(({ data, ariaLabel, chartId: pro
 											})
 										] }, seriesData?.label || index);
 									})
+								}),
+								cutoff && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_date_cutoff.DateCutoff, {
+									date: cutoff,
+									layer: "line"
 								}),
 								withTooltips && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(require_xy_chart_tooltip.XYChartTooltip, {
 									detectBounds: true,
