@@ -12,6 +12,9 @@ This is an alpha version! The changes listed here are not final.
 ### Added
 - Bar and line charts: Add a `cutoffDate` prop that shades the plot before a date and draws a line at it.
 
+### Changed
+- Update package dependencies.
+
 ### Removed
 - Remove obsolete guards and fallbacks.
 

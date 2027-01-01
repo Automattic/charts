@@ -63,8 +63,8 @@
 		"typecheck": "tsgo --noEmit"
 	},
 	"dependencies": {
-		"@automattic/number-formatters": "^1.5.1",
-		"@babel/runtime": "7.29.16",
+		"@automattic/number-formatters": "^1.5.2-alpha",
+		"@babel/runtime": "7.29.20",
 		"@date-fns/tz": "1.5.0",
 		"@react-spring/web": "10.1.2",
 		"@visx/annotation": "^4.0.0",
